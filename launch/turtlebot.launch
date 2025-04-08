@@ -1,0 +1,5 @@
+<launch>
+    <include file="$(find turtlebot_simulation)/launch/turtlebot_basic.launch"/>    
+    <!--<include file="$(find turtlebot_simulation)/launch/depth_image_proc.launch"/>-->
+    <!--<include file="$(find turtlebot_simulation)/launch/octomap.launch"/>-->
+</launch>

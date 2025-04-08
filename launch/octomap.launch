@@ -1,0 +1,18 @@
+<launch>
+    <arg name="depth_topic" default="/turtlebot/kobuki/realsense/depth/image_depth"/>
+    <arg name="camera_info_topic" default="/turtlebot/kobuki/realsense/depth/camera_info"/>
+    <arg name="output_frame" default="world_ned"/>
+    <!-- OctoMap Server -->
+    <node pkg="octomap_server" type="octomap_server_node" name="octomap_server">
+        <param name="resolution" value="0.05" />
+        <param name="frame_id" type="string" value="world_ned" />
+        <param name="latch" value="false" />
+        <remap from="cloud_in" to="/octomap_point_cloud" />
+
+        <param name="sensor_model/max_range" value="3.0" />
+        <param name="filter_ground" value="false" />
+    </node>
+
+    <!--<node pkg="tf2_ros" type="static_transform_publisher" name="camera_to_world"-->
+    <!--  args="0 0 0 0 0 0 world_ned turtlebot/kobuki/realsense_depth"/>-->
+</launch>
