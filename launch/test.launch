@@ -25,14 +25,14 @@
         <remap from="/cloud_in" to="/filtered_cloud"/>
         <param name="frame_id" value="world_ned"/>
         <param name="base_frame_id" value="turtlebot/kobuki/base_link"/>
-        <param name="resolution" value="0.05"/>
-        <param name="sensor_model/max_range" value="2.5"/>
-        <param name="filter_ground" value="false"/>
-        <param name="ground_filter/distance" value="0.15"/> <!-- More tolerant -->
-        <param name="ground_filter/angle" value="0.25"/>    <!-- More tolerant -->
-        <param name="ground_filter/plane_distance" value="0.15"/>
-        <param name="pointcloud_min_z" value="-0.5"/>
-        <param name="pointcloud_max_z" value="2.0"/>
+        <param name="resolution" value="0.03"/>
+        <param name="sensor_model/max_range" value="2"/>
+        <param name="filter_ground" value="true"/>
+        <param name="ground_filter/distance" value="0.2"/> <!-- More tolerant -->
+        <param name="ground_filter/angle" value="0.26"/>    <!-- More tolerant -->
+        <param name="ground_filter/plane_distance" value="0.16"/>
+        <param name="pointcloud_min_z" value="-1"/>
+        <param name="pointcloud_max_z" value="2"/>
         <param name="latch" value="false"/>
         <param name="tf_buffer" value="2.0"/>
     </node>
