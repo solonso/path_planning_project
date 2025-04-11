@@ -3,7 +3,7 @@ from tqdm import tqdm
 import copy 
 import math
 import rospy
-from pick_up_objects_task.srv import CheckPath
+#from pick_up_objects_task.srv import CheckPath
 
 
 def wrap_angle(angle):

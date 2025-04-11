@@ -10,7 +10,7 @@ from mybehaviors.explore import Explore
 # from mybehaviors.GetObject import GetObject
 # from mybehaviors.LetObject import LetObject
 from mybehaviors.PlanPath import PlanPath
-from pick_up_objects_task.srv import CheckPath, CheckPathResponse
+# from pick_up_objects_task.srv import CheckPath, CheckPathResponse
 # from mybehaviors.svc_service_node import CheckPathService
 
 class RetryUntilSuccess(py_trees.decorators.Decorator):

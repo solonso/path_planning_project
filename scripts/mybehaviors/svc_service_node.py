@@ -18,4 +18,4 @@ class CheckPathService:
         response = self.planner.online_planner.svc.check_path(nested_list)
         # TODO: convert to map coords and then check validity
         return CheckPathResponse(response)
-    
+        
