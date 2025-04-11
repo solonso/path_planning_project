@@ -1,9 +1,0 @@
-<launch>
-    <node pkg="nodelet" type="nodelet" name="depth_to_pc"
-        args="standalone depth_image_proc/point_cloud_xyz">
-    <remap from="image_rect" to="/turtlebot/kobuki/realsense/depth/image_depth"/>
-    <remap from="camera_info" to="/turtlebot/kobuki/realsense/depth/camera_info"/>
-    <remap from="points" to="/octomap_point_cloud"/>
-    <param name="queue_size" value="5"/>
-    </node>
-</launch>
