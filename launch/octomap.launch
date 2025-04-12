@@ -24,7 +24,7 @@
 
     <!-- OctoMap Server -->
     <node pkg="octomap_server" type="octomap_server_node" name="octomap">
-        <remap from="/cloud_in" to="/filtered_cloud"/>
+        <remap from="/cloud_in" to="/exploration_cloud_in"/>     <!-- exploration cloud in managed in exploration behavior, while not exploring, it won't update -->
         <param name="frame_id" value="world_ned"/>
         <param name="base_frame_id" value="turtlebot/base_link"/>
         <param name="resolution" value="0.03"/>

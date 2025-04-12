@@ -5,8 +5,8 @@ import numpy as np
 import tf
 import py_trees
 import time   
-from pick_up_objects_task.srv import CheckPath 
-from pick_up_objects_task.msg import PathPoint
+# from pick_up_objects_task.srv import CheckPath 
+# from pick_up_objects_task.msg import PathPoint
 # Behavior for path following
 class FollowPath(py_trees.behaviour.Behaviour):
     def __init__(self, name):
