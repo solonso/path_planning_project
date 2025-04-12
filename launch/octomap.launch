@@ -8,6 +8,8 @@
         <remap from="points" to="point_cloud"/>
     </node>
 
+    
+
     <!-- Passthrough Filter (Include Ground) -->
     <node pkg="nodelet" type="nodelet" name="passthrough" args="load pcl/PassThrough nodelet_manager" output="screen">
         <remap from="~input" to="/point_cloud"/>
@@ -24,7 +26,7 @@
     <node pkg="octomap_server" type="octomap_server_node" name="octomap">
         <remap from="/cloud_in" to="/filtered_cloud"/>
         <param name="frame_id" value="world_ned"/>
-        <param name="base_frame_id" value="turtlebot/kobuki/base_link"/>
+        <param name="base_frame_id" value="turtlebot/base_link"/>
         <param name="resolution" value="0.03"/>
         <param name="sensor_model/max_range" value="2"/>
         <param name="filter_ground" value="true"/>
