@@ -69,6 +69,7 @@ class OnlinePlanner:
         self.current_pose = np.array([(odom.pose.pose.position.x), 
                                       (odom.pose.pose.position.y), 
                                       yaw])
+
         # print("New pose received: ", self.current_pose )
 
     def get_gridmap(self, gridmap):
@@ -231,7 +232,11 @@ class OnlinePlanner:
 # MAIN FUNCTION
 if __name__ == '__main__':
     rospy.init_node('turtlebot_online_path_planning_node')   
-    node = OnlinePlanner('/projected_map', '/turtlebot/odom_ground_truth', '/turtlebot/kobuki/commands/velocity', np.array([-10.0, 10.0, -10.0, 10.0]), 0.2)
+    node = OnlinePlanner(gridmap_topic='/projected_map', 
+                         odom_topic='/turtlebot/kobuki/odom_ground_truth', #'/turtlebot/odom_ground_truth', 
+                         cmd_vel_topic='/turtlebot/kobuki/commands/velocity', 
+                         dominion=np.array([-10.0, 10.0, -10.0, 10.0]), 
+                         distance_threshold=0.2)
     # Run forever
     rospy.spin()
 
