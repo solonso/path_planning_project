@@ -30,8 +30,8 @@
         <param name="resolution" value="0.03"/>
         <param name="sensor_model/max_range" value="2"/>
         <param name="filter_ground" value="true"/>
-        <param name="ground_filter/distance" value="0.2"/> <!-- More tolerant -->
-        <param name="ground_filter/angle" value="0.26"/>    <!-- More tolerant -->
+        <param name="ground_filter/distance" value="0.15"/> <!-- More tolerant -->
+        <param name="ground_filter/angle" value="0.15"/>    <!-- More tolerant -->
         <param name="ground_filter/plane_distance" value="0.16"/>
         <param name="pointcloud_min_z" value="-1"/>
         <param name="pointcloud_max_z" value="2"/>
