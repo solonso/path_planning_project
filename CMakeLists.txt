@@ -10,8 +10,11 @@ find_package(catkin REQUIRED COMPONENTS
 
 catkin_package()
 
+catkin_python_setup()
+
 # Install Python scripts
 catkin_install_python(PROGRAMS
+  scripts/explore_tree.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 

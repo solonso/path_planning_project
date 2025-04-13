@@ -8,8 +8,6 @@
         <remap from="points" to="point_cloud"/>
     </node>
 
-    
-
     <!-- Passthrough Filter (Include Ground) -->
     <node pkg="nodelet" type="nodelet" name="passthrough" args="load pcl/PassThrough nodelet_manager" output="screen">
         <remap from="~input" to="/point_cloud"/>
@@ -21,6 +19,9 @@
             keep_organized: false   <!-- Remove NaNs -->
         </rosparam>
     </node>
+
+    <!-- Bridge node to activate octomap server -->
+    <node pkg="hands_on_planning_project" type="pc_activation_bridge_node.py" name="pc_activation_bridge_node" output="screen" />
 
     <!-- OctoMap Server -->
     <node pkg="octomap_server" type="octomap_server_node" name="octomap">

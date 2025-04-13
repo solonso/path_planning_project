@@ -5,8 +5,9 @@ import rospkg
 import py_trees
 import time
 import py_trees.blackboard as bb
-from mybehaviors.FollowPath import FollowPath
-from mybehaviors.explore import Explore
+#from MyBehaviours.FollowPath import FollowPath
+from MyBehaviours import Explore
+from MyBehaviours import FindNBV
 # from mybehaviors.GetObject import GetObject
 # from mybehaviors.LetObject import LetObject
 # from mybehaviors.PlanPath import PlanPath
@@ -36,19 +37,17 @@ if __name__ == "__main__":
     rospy.init_node("behavior_trees")
     root = py_trees.composites.Sequence("RootSequence", memory=True)
     
-    # Set up the blackboard with goals.
+    # Set up the blackboard
     blackboard = bb.Client(name="blackboard")
-    blackboard.register_key("goals", access=py_trees.common.Access.WRITE)
-    blackboard.set("goals",  [[1.6, 0.7], [-0.1, 3.4], [2.58, 3.15],[-0.1, 3.4], [0.54, 2.36], [-0.1, 3.4]])
+    #blackboard.register_key("goals", access=py_trees.common.Access.WRITE)
     
     # Create pick behaviors.
+    explore = Explore("Exploration")
+    find_nbv = FindNBV("FindNBV")
     # plan_pick = PlanPath("PlanPick", blackboard)
     # follow_pick = FollowPath("FollowPick")
-    explore = Explore("Exploration")
     root.add_child(explore)
-
-
-
+    root.add_child(find_nbv)
 
     # Create and setup the behavior tree.
     behavior_tree = py_trees.trees.BehaviourTree(root=root)
@@ -56,15 +55,14 @@ if __name__ == "__main__":
     
     # Optionally, save the tree as an image.
     rospack = rospkg.RosPack()
-    filepath = rospack.get_path("pick_up_objects_task")
+    filepath = rospack.get_path("hands_on_planning_project")
     py_trees.display.render_dot_tree(root=root, target_directory=filepath)
     
     # Tick the tree until completion.
     try:
         while not rospy.is_shutdown():
             behavior_tree.tick()
-            if behavior_tree.root.status == py_trees.common.Status.SUCCESS or len(blackboard.get("goals"))==0:
-                print("Task complete: all balls have been picked and placed.")
+            if behavior_tree.root.status == py_trees.common.Status.SUCCESS:
                 break
             time.sleep(0.5)
     except KeyboardInterrupt:

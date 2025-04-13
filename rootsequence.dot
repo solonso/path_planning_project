@@ -1,0 +1,11 @@
+digraph pastafarianism {
+ordering=out;
+graph [fontname="times-roman"];
+node [fontname="times-roman"];
+edge [fontname="times-roman"];
+RootSequence [fillcolor=orange, fontcolor=black, fontsize=9, label="Ⓜ RootSequence", shape=box, style=filled];
+Exploration [fillcolor=gray, fontcolor=black, fontsize=9, label=Exploration, shape=ellipse, style=filled];
+RootSequence -> Exploration;
+FindNBV [fillcolor=gray, fontcolor=black, fontsize=9, label=FindNBV, shape=ellipse, style=filled];
+RootSequence -> FindNBV;
+}

@@ -1,0 +1,230 @@
+import rospy
+import numpy as np
+import tf
+from nav_msgs.msg import Odometry, OccupancyGrid
+from geometry_msgs.msg import Point, Pose, PoseStamped, Quaternion
+
+class NextBestView:
+    def __init__(self, map_msg, odom_pose, nb_samples, occupancy_radius, max_sample_radius, weights):
+        """
+        Parameters:
+            map_msg: latest OccupancyGrid message
+            odom_pose: (x, y, yaw) tuple from robot pose
+            nb_samples: number of random samples to generate
+            occupancy_radius: radius around the robot to check for obstacles
+            max_sample_radius: maximum radius for sampling candidates
+            weights: weights for distance, field of view, and coverage
+        """
+        self.map = map_msg
+        self.map.data = np.array(map_msg.data).reshape(map_msg.info.height, map_msg.info.width).T
+
+        self.current_position = np.array(odom_pose)
+        self.current_position_grid = self._pos_to_grid((odom_pose[0], odom_pose[1]))
+
+        self.occupancy_world = occupancy_radius
+        self.nb_samples = nb_samples
+        self.max_sample_radius = max_sample_radius
+        self.w_d, self.w_f, self.w_ct = weights
+        if not np.isclose(sum(weights), 1.0):
+            raise ValueError("Weights must sum to 1")
+
+    # ========================= UTILS =========================
+    def _is_valid_candidate(self, x : int, y : int):
+        """
+        Check if the candidate position is valid.
+        This function checks if the candidate position is within the map bounds
+        and not too close to obstacles.
+        Parameters:
+            candidate (tuple): The candidate position in grid (x, y).
+        """
+        # Check if the candidate is within the map bounds
+        if (x < 0 or x >= self.map.info.width or
+            y < 0 or y >= self.map.info.height):
+            return False
+        
+        # Convert robot occupancy into grid coordinates
+        occupancy_grid = int(self.occupancy_world / self.map.info.resolution)
+
+        # Check if the candidate position is too close to obstacles
+        for x_new in range(x - occupancy_grid, x + occupancy_grid + 1):
+            for y_new in range(y - occupancy_grid, y + occupancy_grid + 1):
+                # Check if the new position is within the map bounds
+                if (x_new < 0 or x_new >= self.map.info.width or
+                    y_new < 0 or y_new >= self.map.info.height):
+                    return False
+                
+                # Check if the new position is occupied
+                if self.map.data[x_new, y_new] == 100:
+                    return False
+        
+        return True
+    
+    def _pos_to_grid(self, pos):
+        """
+        Convert a position (x, y) to grid coordinates.
+        This function converts the position to grid coordinates based on the map resolution and origin.
+        Parameters:
+            pos (tuple): The position in world coordinates (x, y).
+        """
+        x = int((pos[0] - self.map.info.origin.position.x) / self.map.info.resolution)
+        y = int((pos[1] - self.map.info.origin.position.y) / self.map.info.resolution)
+        return (x, y)
+
+    def _grid_to_pos(self, grid):    
+        """
+        Convert grid coordinates to a position (x, y).
+        This function converts the grid coordinates to world coordinates based on the map resolution and origin.
+        Parameters:
+            grid (tuple): The grid coordinates (x, y).
+        """
+        x = grid[0] * self.map.info.resolution + self.map.info.origin.position.x
+        y = grid[1] * self.map.info.resolution + self.map.info.origin.position.y
+        return (x, y)
+ 
+    def _create_pose(self, x, y, theta):
+        """
+        Create a Pose object from the given position and orientation.
+        This function creates a Pose object from the given position (x, y) and orientation (theta).
+        Parameters:
+            x (float): The x coordinate of the position.
+            y (float): The y coordinate of the position.
+            theta (float): The orientation in radians.
+        """
+        pose = Pose()
+        pose.position = Point(x, y, 0)
+        quaternion = tf.transformations.quaternion_from_euler(0, 0, theta)
+        pose.orientation = Quaternion(*quaternion)
+        return pose
+    
+    def _create_grid_circle(self, x, y, radius):
+        """
+        Create a circular area around the given position.
+        This function creates a circular area around the given position (x, y) with the specified radius.
+        Parameters:
+            x (float): The x coordinate of the center of the circle.
+            y (float): The y coordinate of the center of the circle.
+            radius (float): The radius of the circle.
+        """
+        area = []
+        for i in range(-radius, radius + 1):
+            for j in range(-radius, radius + 1):
+                if i**2 + j**2 <= radius**2:
+                    area.append((x + i, y + j))
+        return area
+    
+    def _create_grid_rectangle(self, x, y, width, height):
+        """
+        Create a rectangular area around the given position.
+        This function creates a rectangular area around the given position (x, y) with the specified width and height.
+        Parameters:
+            x (float): The x coordinate of the center of the rectangle.
+            y (float): The y coordinate of the center of the rectangle.
+            width (float): The width of the rectangle.
+            height (float): The height of the rectangle.
+        """
+        area = []
+        for i in range(-width // 2, width // 2 + 1):
+            for j in range(-height // 2, height // 2 + 1):
+                area.append((x + i, y + j))
+        return area
+  
+    # ========================= LOGIC =========================
+    def generate_random_candidates(self):
+        """
+        Generate random candidates for the next best view.
+        This function generates random candidates within a specified radius
+        from the current position of the robot in grid cells.
+        """
+        candidates = []
+        max_radius = int(self.max_sample_radius / self.map.info.resolution)
+        for _ in range(self.nb_samples):
+            # Generate random candidate position within the specified radius
+            x = np.random.randint(self.current_position_grid[0] - max_radius, self.current_position_grid[0] + max_radius)
+            y = np.random.randint(self.current_position_grid[1] - max_radius, self.current_position_grid[1] + max_radius)
+            # Theta is the direction between the robot and the candidate position
+            theta = np.arctan2(y - self.current_position_grid[1], x - self.current_position_grid[0])
+            if self._is_valid_candidate(x, y):
+                candidates.append((x, y, theta))
+        return candidates
+    
+    def compute_view_score(self, candidate):
+        """
+        Compute the score for a candidate position.
+        This function computes the score for a candidate position based on
+        distance, field of view, and coverage.
+        Parameters:
+            candidate (tuple): The candidate position (x, y, theta).
+        """
+        x, y , _ = candidate
+        scanned_area = []
+        radius = int(2.0 / self.map.info.resolution)
+
+        # create a circular area around the candidate position
+        scanned_area = self._create_grid_circle(x, y, radius)
+
+        # Count known/unknown cells in the scanned area
+        known_area = [(x, y) for x, y in scanned_area if 0 <= x < self.map.info.width and 0 <= y < self.map.info.height]
+        known_cells = sum(self.map.data[x, y] != -1 for x, y in known_area)
+        unknown_cells = len(known_area) - known_cells
+        
+        total_cells = known_cells + unknown_cells
+
+        # Compute distance score
+        #x_grid, y_grid = self._pos_to_grid((x, y))
+        distance = np.sqrt((x - self.current_position_grid[0])**2 + (y - self.current_position_grid[1])**2)
+       
+
+        # Compute scores
+        distance_score = 1.0 / (1.0 + distance)             # Inverse distance
+        coverage_score = unknown_cells / total_cells if total_cells else 0.0  # Fraction of unknown cells
+        fov_score = 1.0 / (1.0 + len(scanned_area))         # Inverse number of cells in the scanned area
+
+        # Compute final score
+        score = (self.w_d * distance_score) + (self.w_f * fov_score) + (self.w_ct * coverage_score)
+
+        return score
+    
+def compute_NBV(map_msg: OccupancyGrid, 
+                odom_pose: tuple, 
+                nb_samples=100, 
+                occupancy_radius=0.2,
+                max_sample_radius=5.0, 
+                weights=(0.33, 0.33, 0.34)):
+    """
+    Compute the next best view for the robot.
+    This function computes the next best view for the robot based on the
+    current map and robot pose. It generates random candidates and selects
+    the best candidate based on the computed score.
+    Parameters:
+        map_msg (OccupancyGrid): The latest occupancy grid map.
+        odom_pose (tuple): The current robot pose (x, y, yaw).
+        nb_samples (int): Number of random samples to generate.
+        occupancy_radius (float): Radius around the robot to check for obstacles.
+        max_sample_radius (float): Maximum radius for sampling candidates.
+        weights (tuple): w_d, w_f, w_ct weights for distance, field of view, and coverage.
+    """
+    nbv = NextBestView(map_msg, odom_pose, nb_samples, occupancy_radius, max_sample_radius, weights)
+    candidates = nbv.generate_random_candidates()
+    if not candidates:
+        print("No valid candidates found.")
+        return None
+
+    scores = [nbv.compute_view_score(c) for c in candidates]
+    best_candidate = candidates[np.argmax(scores)]
+    x_grid, y_grid, theta = best_candidate
+    x_world, y_world = nbv._grid_to_pos((x_grid, y_grid))
+
+    print(f"Best NBV → x: {x_world:.2f}, y: {y_world:.2f}, theta: {theta:.2f} rad")
+    return nbv._create_pose(x_world, y_world, theta)
+
+
+if __name__ == '__main__':
+    rospy.init_node('next_best_view', anonymous=True)
+    rospy.loginfo("Next Best View Node Initialized")
+
+    # Example usage
+    map_msg = rospy.wait_for_message('/projected_map', OccupancyGrid)
+    odom_msg = rospy.wait_for_message('/turtlebot/odom_ground_truth', Odometry)
+    odom_pose = (odom_msg.pose.pose.position.x, odom_msg.pose.pose.position.y, 0.0)  # Assuming yaw is 0 for simplicity
+
+    compute_NBV(map_msg, odom_pose, nb_samples=100, occupancy_radius=0.2, max_sample_radius=5.0, weights=(0.33, 0.33, 0.34))

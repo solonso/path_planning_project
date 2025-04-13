@@ -1,4 +1,0 @@
-<launch>
-    <include file="$(find turtlebot_simulation)/launch/turtlebot_basic.launch"/>
-    <include file="$(find hands_on_planning_project)/launch/octomap.launch"/>
-</launch>

@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <package format="2">
   <name>hands_on_planning_project</name>
-  <version>0.0.1</version>
+  <version>0.1.0</version>
   <description>RGBD to PointCloud conversion using Open3D</description>
 
   <maintainer email="u1999254@campus.udg.edu">Enis Hidri</maintainer>
