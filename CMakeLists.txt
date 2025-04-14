@@ -14,7 +14,7 @@ catkin_python_setup()
 
 # Install Python scripts
 catkin_install_python(PROGRAMS
-  scripts/explore_tree.py
+  src/explore_tree_node.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 

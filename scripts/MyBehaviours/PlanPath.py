@@ -6,9 +6,9 @@ from geometry_msgs.msg import Pose,PoseStamped
 from nav_msgs.msg import Path
 import py_trees
 from nav_msgs.msg import Odometry
-from mybehaviors.online_planning_conti import compute_path
-from mybehaviors.online_planning_conti import StateValidityChecker
-from mybehaviors.turtlebot_online_path_planning_node_conti import OnlinePlanner
+from MyModules.online_planning_conti import compute_path
+from MyModules.online_planning_conti import StateValidityChecker
+from MyModules.turtlebot_online_path_planning_node_conti import OnlinePlanner
 import math
 import tf
 from tf.transformations import quaternion_from_euler, unit_vector
@@ -19,8 +19,6 @@ class PlanPath(py_trees.behaviour.Behaviour):
     
     def __init__(self, name,blackboard):
         super(PlanPath, self).__init__(name)
-        
-        #, [2.4, 3.15],[0.7, 2.5], 1st three goals are pickup places, last one is droping place
         self.blackboard = blackboard
         self.goal=PoseStamped()
         # planner class object

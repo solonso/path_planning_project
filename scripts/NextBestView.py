@@ -3,9 +3,10 @@ import numpy as np
 import tf
 from nav_msgs.msg import Odometry, OccupancyGrid
 from geometry_msgs.msg import Point, Pose, PoseStamped, Quaternion
+from std_msgs.msg import Bool
 
 class NextBestView:
-    def __init__(self, map_msg, odom_pose, nb_samples, occupancy_radius, max_sample_radius, weights):
+    def __init__(self, map_msg, odom_pose, nb_samples, occupancy_radius, max_sample_radius, weights, unknown_if_free=False):
         """
         Parameters:
             map_msg: latest OccupancyGrid message
@@ -17,6 +18,7 @@ class NextBestView:
         """
         self.map = map_msg
         self.map.data = np.array(map_msg.data).reshape(map_msg.info.height, map_msg.info.width).T
+        self.unknown_if_free = unknown_if_free
 
         self.current_position = np.array(odom_pose)
         self.current_position_grid = self._pos_to_grid((odom_pose[0], odom_pose[1]))
@@ -56,7 +58,8 @@ class NextBestView:
                 # Check if the new position is occupied
                 if self.map.data[x_new, y_new] == 100:
                     return False
-        
+                if self.map.data[x_new, y_new] == -1 and not self.unknown_if_free:
+                    return False
         return True
     
     def _pos_to_grid(self, pos):
@@ -109,7 +112,8 @@ class NextBestView:
         for i in range(-radius, radius + 1):
             for j in range(-radius, radius + 1):
                 if i**2 + j**2 <= radius**2:
-                    area.append((x + i, y + j))
+
+                    area.append((int(x + i), int(y + j)))
         return area
     
     def _create_grid_rectangle(self, x, y, width, height):
@@ -129,23 +133,28 @@ class NextBestView:
         return area
   
     # ========================= LOGIC =========================
-    def generate_random_candidates(self):
+    def generate_free_space_candidates(self):
         """
-        Generate random candidates for the next best view.
-        This function generates random candidates within a specified radius
-        from the current position of the robot in grid cells.
+        Generate candidate positions by iterating over known free space in the map.
+        Only selects cells with value 0 (free), and within max_sample_radius.
         """
         candidates = []
         max_radius = int(self.max_sample_radius / self.map.info.resolution)
-        for _ in range(self.nb_samples):
-            # Generate random candidate position within the specified radius
-            x = np.random.randint(self.current_position_grid[0] - max_radius, self.current_position_grid[0] + max_radius)
-            y = np.random.randint(self.current_position_grid[1] - max_radius, self.current_position_grid[1] + max_radius)
-            # Theta is the direction between the robot and the candidate position
-            theta = np.arctan2(y - self.current_position_grid[1], x - self.current_position_grid[0])
-            if self._is_valid_candidate(x, y):
-                candidates.append((x, y, theta))
+
+        for x in range(self.map.info.width):
+            for y in range(self.map.info.height):
+                if self.map.data[x, y] == 0:  # Free space
+                    dx = x - self.current_position_grid[0]
+                    dy = y - self.current_position_grid[1]
+                    dist = np.sqrt(dx**2 + dy**2)
+                    if dist <= max_radius:
+                        theta = np.arctan2(dy, dx)
+                        if self._is_valid_candidate(x, y):
+                            candidates.append((x, y, theta))
+                            if len(candidates) > self.nb_samples:
+                                break
         return candidates
+
     
     def compute_view_score(self, candidate):
         """
@@ -204,7 +213,7 @@ def compute_NBV(map_msg: OccupancyGrid,
         weights (tuple): w_d, w_f, w_ct weights for distance, field of view, and coverage.
     """
     nbv = NextBestView(map_msg, odom_pose, nb_samples, occupancy_radius, max_sample_radius, weights)
-    candidates = nbv.generate_random_candidates()
+    candidates = nbv.generate_free_space_candidates()
     if not candidates:
         print("No valid candidates found.")
         return None
@@ -222,9 +231,14 @@ if __name__ == '__main__':
     rospy.init_node('next_best_view', anonymous=True)
     rospy.loginfo("Next Best View Node Initialized")
 
+    # Subscribe to the map and odometry topics
+    bridge_pub = rospy.Publisher("/bridge_activation", Bool, queue_size=1, latch=True)
+    bridge_pub.publish(True)
+
     # Example usage
     map_msg = rospy.wait_for_message('/projected_map', OccupancyGrid)
     odom_msg = rospy.wait_for_message('/turtlebot/odom_ground_truth', Odometry)
     odom_pose = (odom_msg.pose.pose.position.x, odom_msg.pose.pose.position.y, 0.0)  # Assuming yaw is 0 for simplicity
 
     compute_NBV(map_msg, odom_pose, nb_samples=100, occupancy_radius=0.2, max_sample_radius=5.0, weights=(0.33, 0.33, 0.34))
+    bridge_pub.publish(False)
