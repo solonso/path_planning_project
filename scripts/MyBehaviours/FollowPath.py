@@ -5,8 +5,8 @@ import numpy as np
 import tf
 import py_trees
 import time   
-# from pick_up_objects_task.srv import CheckPath 
-# from pick_up_objects_task.msg import PathPoint
+from pick_up_objects_task.srv import CheckPath 
+from pick_up_objects_task.msg import PathPoint
 # Behavior for path following
 class FollowPath(py_trees.behaviour.Behaviour):
     def __init__(self, name):
@@ -15,7 +15,7 @@ class FollowPath(py_trees.behaviour.Behaviour):
         self.blackboard = self.attach_blackboard_client(name=self.name)
         self.blackboard.register_key("goals", access=py_trees.common.Access.WRITE)
         # controller class object
-        self.controller=Controller("/turtlebot/kobuki/odom_ground_truth",
+        self.controller=Controller("/turtlebot/odom_ground_truth",
                                    "/turtlebot/kobuki/commands/velocity",0.15,self.blackboard)
         self.path=Path()
         self.path_list=[] 
@@ -48,29 +48,23 @@ class FollowPath(py_trees.behaviour.Behaviour):
 
     def update(self):
         try:
-            v,w = 0,0 
-            if not self.check_path_validity_client(self.controller.path):
-                print("Current path is not valid")
-                # TODO return failure
-                self.controller.path = []
-                self.timer.shutdown()
-                self.controller.__send_commnd__(0,0)
-                 
-                self.logger.debug("  {}: Error, something happened".format(self.name))
-                return py_trees.common.Status.FAILURE
-                    
-            # self.logger.debug("  {}: following path".format(self.name))
             if self.controller.goal_reached:
                 self.timer.shutdown()
                 self.controller.goal_reached = False
-                return py_trees.common.Status.SUCCESS
+                return py_trees.common.Status.SUCCESS  # Ensure status is set to SUCCESS when goal is reached
                 
+            if not self.check_path_validity_client(self.controller.path):
+                print("Current path is not valid")
+                self.controller.path = []
+                self.timer.shutdown()
+                self.controller.__send_commnd__(0,0)
+                return py_trees.common.Status.FAILURE  # Return FAILURE if path is invalid
             else:
-                return py_trees.common.Status.RUNNING
+                return py_trees.common.Status.RUNNING  # Continue running if neither success nor failure
         except:
             self.logger.debug("  {}: Error, something happened".format(self.name))
-            return py_trees.common.Status.FAILURE
-    
+            return py_trees.common.Status.FAILURE  # Handle failure
+
     def check_path_validity_client(self,path):
         rospy.wait_for_service('/check_path_service')
         try:
@@ -143,57 +137,54 @@ class Controller():
         )
 
     # Iterate: check to which way point the robot has to face. Send zero velocity if there's no active path.
-    # def controller(self, event):
-    #     v = 0
-    #     w = 0
-    #     if self.path is not None and len(self.path) > 0:
-    #         # If current waypoint reached with some tolerance move to next point otherwise move to current point
-    #         if (np.linalg.norm(self.path[0] - self.current_pose[0:2])< self.distance_threshold):
-    #             print("Position {} reached".format(self.path[0]))
-    #             del self.path[0]
-    #             if len(self.path) == 0:
-    #                 self.goal = None
-    #                 self.goal_reached=True
-    #                 goals = self.blackboard.get("goals")  # Retrieve the list from the blackboard
-    #                 if goals and len(goals) > 0:  # Check if there are goals in the list
-    #                     goals.pop(0)  # Remove the first entry
-    #                     self.blackboard.set("goals", goals)  # Update the blackboard with the modified list
-    #                 print("Final position reached!") 
-    #                 time.sleep(0.5)
-    #         else:
-    #             self.goal_reached=False
-    #             v, w = self.move_to_point(self.current_pose, self.path[0], self.Kv, self.Kw)
-    #     self.__send_commnd__(v, -w)
-    
     def controller(self, event):
         v = 0
         w = 0
         if self.path is not None and len(self.path) > 0:
-            # If current waypoint reached, move to next point
-            if (np.linalg.norm(self.path[0] - self.current_pose[0:2]) < self.distance_threshold):
+            if np.linalg.norm(self.path[0] - self.current_pose[0:2]) < self.distance_threshold:
                 print("Position {} reached".format(self.path[0]))
-                del self.path[0]
-                if len(self.path) == 0:
-                    self.goal = None
-                    self.goal_reached = True
-                    
-                    # Stop the robot exactly at the final position
-                    self.__send_commnd__(0, 0)  
-                    # self.timer.shutdown() 
-                    goals = self.blackboard.get("goals")  # Retrieve goals from blackboard
-                    if goals and len(goals) > 0:
-                        goals.pop(0)  # Remove the first entry
-                        self.blackboard.set("goals", goals)  # Update blackboard
-                     
-                    print("Final position reached!") 
-                    # return  # Ensure the function exits here
-                else: self.goal_reached =False
+                del self.path[0]  # Move to the next point after reaching the current one
+                if len(self.path) == 0:  # If path is empty, goal is reached
+                    self.goal_reached = True  # Goal is reached, notify
+                return
             else:
                 self.goal_reached = False
                 v, w = self.move_to_point(self.current_pose, self.path[0], self.Kv, self.Kw)
-        
-        # Send the velocity command
         self.__send_commnd__(v, -w)
+
+
+    
+    # def controller(self, event):
+    #     v = 0
+    #     w = 0
+    #     if self.path is not None and len(self.path) > 0:
+    #         # If current waypoint reached, move to next point
+    #         if (np.linalg.norm(self.path[0] - self.current_pose[0:2]) < self.distance_threshold):
+    #             print("Position {} reached".format(self.path[0]))
+    #             del self.path[0]
+    #             if len(self.path) == 0:
+    #                 self.goal = None
+    #                 self.goal_reached = True
+                    
+    #                 # Stop the robot exactly at the final position
+    #                 self.__send_commnd__(0, 0)  
+    #                 # self.timer.shutdown() 
+    #                 goals = self.blackboard.get("goals")  # Retrieve goals from blackboard
+    #                 if goals and len(goals) > 0:
+    #                     goals.pop(0)  # Remove the first entry
+    #                     self.blackboard.set("goals", goals)  # Update blackboard
+                     
+    #                 print("Final position reached!") 
+    #                 # return  # Ensure the function exits here
+    #             else: self.goal_reached =False
+    #         else:
+    #             self.goal_reached = False
+    #             v, w = self.move_to_point(self.current_pose, self.path[0], self.Kv, self.Kw)
+    #             self.__send_commnd__(v, -w)
+    #     self.__send_commnd__(v, -w)
+    #     return
+        # Send the velocity command
+       
 
 
 

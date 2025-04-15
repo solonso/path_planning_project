@@ -33,7 +33,7 @@ class Explore(py_trees.behaviour.Behaviour):
         Called periodically while the behavior is running.
         """
         cmd = Twist()
-        cmd.angular.z = -0.2
+        cmd.angular.z = -0.5
 
         angular_speed = abs(cmd.angular.z)
         rotation_time = 2 * np.pi / angular_speed  # time for 360°

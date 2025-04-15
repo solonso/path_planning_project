@@ -5,8 +5,9 @@
 To run the simulation and behavior tree:
 
 ```
-roslaunch hands_on_planning_project stonefish.launch
-rosrun hands_on_planning_project explore_tree.py
+roslaunch hands_on_planning_project simulation.launch
+rosrun hands_on_planning_project explore_tree_node.py
+
 ```
 
 

@@ -6,9 +6,9 @@ from geometry_msgs.msg import Pose,PoseStamped
 from nav_msgs.msg import Path
 import py_trees
 from nav_msgs.msg import Odometry
-from MyModules.online_planning_conti import compute_path
-from MyModules.online_planning_conti import StateValidityChecker
-from MyModules.turtlebot_online_path_planning_node_conti import OnlinePlanner
+# from online_planning_conti import compute_path
+# from online_planning_conti import StateValidityChecker
+from MyBehaviours.turtlebot_online_path_planning_node_conti import OnlinePlanner
 import math
 import tf
 from tf.transformations import quaternion_from_euler, unit_vector
@@ -19,10 +19,12 @@ class PlanPath(py_trees.behaviour.Behaviour):
     
     def __init__(self, name,blackboard):
         super(PlanPath, self).__init__(name)
+        
+        #, [2.4, 3.15],[0.7, 2.5], 1st three goals are pickup places, last one is droping place
         self.blackboard = blackboard
         self.goal=PoseStamped()
         # planner class object
-        self.odom_sub = rospy.Subscriber('/turtlebot/kobuki/odom_ground_truth', Odometry, self.odom_callback)
+        self.odom_sub = rospy.Subscriber('/turtlebot/odom_ground_truth', Odometry, self.odom_callback)
         self.current_pos = None
         
         self.planner=Planner(self.blackboard)
@@ -86,8 +88,8 @@ class Planner:
         self.blackboard=blackboard
         self.waypoints=[] 
         self.current_pos = None 
-        self.online_planner = OnlinePlanner(gridmap_topic='/projected_map',odom_topic='/projece/turtlebot/odom_ground_truth', cmd_vel_topic='/turtlebot/kobuki/commands/velocity', dominion=np.array([-10.0, 10.0, -10.0, 10.0]), distance_threshold=1)
-        self.odom_sub = rospy.Subscriber('/turtlebot/kobuki/odom_ground_truth', Odometry, self.odom_callback)
+        self.online_planner = OnlinePlanner(gridmap_topic='/projected_map',odom_topic='/turtlebot/odom_ground_truth', cmd_vel_topic='/turtlebot/kobuki/commands/velocity', dominion=np.array([-10.0, 10.0, -10.0, 10.0]), distance_threshold=1)
+        self.odom_sub = rospy.Subscriber('/turtlebot/odom_ground_truth', Odometry, self.odom_callback)
         # self.move_goal_sub = rospy.Subscriber("/move_base_simple/goal", PoseStamped, self.get_goal) 
 
     def odom_callback(self, data: Odometry):

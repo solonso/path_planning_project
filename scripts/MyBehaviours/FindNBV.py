@@ -42,7 +42,7 @@ class FindNBV(py_trees.behaviour.Behaviour):
             nb_samples=100,
             occupancy_radius=0.2,
             max_sample_radius=5.0,
-            weights=(0.33, 0.33, 0.34)
+            weights=(0.1, 0.8, 0.1)
         )
 
         if pose is not None:

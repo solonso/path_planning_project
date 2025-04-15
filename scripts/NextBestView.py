@@ -198,7 +198,7 @@ def compute_NBV(map_msg: OccupancyGrid,
                 nb_samples=100, 
                 occupancy_radius=0.2,
                 max_sample_radius=5.0, 
-                weights=(0.33, 0.33, 0.34)):
+                weights=(0.1, 0.8, 0.1)):
     """
     Compute the next best view for the robot.
     This function computes the next best view for the robot based on the
