@@ -36,9 +36,10 @@ cmake_minimum_required(VERSION 3.0.2)
 project(hands_on_planning_project)
 
 find_package(catkin REQUIRED COMPONENTS
+  nav_msgs
   rospy
-  sensor_msgs
   std_msgs
+  sensor_msgs
   cv_bridge
   geometry_msgs  # for service messages
   message_generation  # for service messages
@@ -50,21 +51,32 @@ add_service_files(
   CheckPath.srv
 )
 
-generate_messages(
-  DEPENDENCIES
-  std_msgs   # Add any other message dependencies here if needed
+catkin_python_setup()
+
+add_message_files(
+  FILES
+  PathPoint.msg
 )
 ###############################################################
+
+generate_messages(
+  DEPENDENCIES
+  std_msgs
+  geometry_msgs
+)
 
 catkin_package(
   CATKIN_DEPENDS rospy sensor_msgs std_msgs cv_bridge geometry_msgs message_runtime
 )
-
-catkin_python_setup()
+ 
+include_directories(
+# include
+  ${catkin_INCLUDE_DIRS}
+)
 
 # Install Python scripts
 catkin_install_python(PROGRAMS
-  src/explore_tree_node.py
+  scripts/explore_tree_node.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 

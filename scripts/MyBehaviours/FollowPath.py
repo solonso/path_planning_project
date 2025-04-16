@@ -32,6 +32,12 @@ class FollowPath(py_trees.behaviour.Behaviour):
         self.controller.update()
 
     def update(self):
+        # if not self.check_path_validity_client(self.controller.path):
+        #         print("Current path is not valid")
+        #         # TODO return failure
+        #         self.controller.path = []
+        #         self.timer.shutdown()
+        #         self.controller.__send_commnd__(0,0)
         if not self.path_received:
             return py_trees.common.Status.FAILURE
         if self.controller.goal_reached:

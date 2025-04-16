@@ -29,7 +29,7 @@
         <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"/>
 
         <!-- Run Diff Drive Controller -->
-        <node name="diff_drive_controller" pkg="turtlebot_simulation" type="diff_drive_controller.py" output="screen">
+        <node name="diff_drive_controller" pkg="hands_on_planning_project" type="diff_drive_controller.py" output="screen">
             <remap from="cmd_vel" to="/$(arg robot_name)/kobuki/commands/velocity"/>
             <remap from="wheel_velocities" to="/$(arg robot_name)/kobuki/commands/wheel_velocities"/>
         </node>
