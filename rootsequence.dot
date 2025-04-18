@@ -6,8 +6,10 @@ edge [fontname="times-roman"];
 RootSequence [fillcolor=orange, fontcolor=black, fontsize=9, label="Ⓜ RootSequence", shape=box, style=filled];
 Exploration [fillcolor=gray, fontcolor=black, fontsize=9, label=Exploration, shape=ellipse, style=filled];
 RootSequence -> Exploration;
-PlanPick [fillcolor=gray, fontcolor=black, fontsize=9, label=PlanPick, shape=ellipse, style=filled];
-RootSequence -> PlanPick;
+FindNBV [fillcolor=gray, fontcolor=black, fontsize=9, label=FindNBV, shape=ellipse, style=filled];
+RootSequence -> FindNBV;
+PlanPath [fillcolor=gray, fontcolor=black, fontsize=9, label=PlanPath, shape=ellipse, style=filled];
+RootSequence -> PlanPath;
 FollowPick [fillcolor=gray, fontcolor=black, fontsize=9, label=FollowPick, shape=ellipse, style=filled];
 RootSequence -> FollowPick;
 }

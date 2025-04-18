@@ -116,6 +116,41 @@ class NextBestView:
                     area.append((int(x + i), int(y + j)))
         return area
     
+    #####
+    def _is_frontier(self, gx, gy):
+        # first keep indices inside the map
+        if gx < 0 or gx >= self.map.info.width or gy < 0 or gy >= self.map.info.height:
+            return False
+
+        if self.map.data[gx, gy] != 0:          # not free
+            return False
+
+        for nx in (gx-1, gx, gx+1):
+            for ny in (gy-1, gy, gy+1):
+                if 0 <= nx < self.map.info.width and 0 <= ny < self.map.info.height:
+                    if self.map.data[nx, ny] == -1:   # neighbour unknown
+                        return True
+        return False
+
+
+    def _is_contour(self, gx, gy):
+        # keep indices inside the map
+        if gx < 0 or gx >= self.map.info.width or gy < 0 or gy >= self.map.info.height:
+            return False
+
+        if self.map.data[gx, gy] != 100:            # not occupied
+            return False
+
+        for nx in (gx-1, gx, gx+1):
+            for ny in (gy-1, gy, gy+1):
+                if 0 <= nx < self.map.info.width and 0 <= ny < self.map.info.height:
+                    if self.map.data[nx, ny] in (0, -1):      # touches free or unknown
+                        return True
+        return False
+
+
+    #####
+    
     def _create_grid_rectangle(self, x, y, width, height):
         """
         Create a rectangular area around the given position.
@@ -134,71 +169,117 @@ class NextBestView:
   
     # ========================= LOGIC =========================
     def generate_free_space_candidates(self):
+        # """
+        # Generate candidate positions by iterating over known free space in the map.
+        # Only selects cells with value 0 (free), and within max_sample_radius.
+        # """
+        # candidates = []
+        # max_radius = int(self.max_sample_radius / self.map.info.resolution)
+
+        # for x in range(self.map.info.width):
+        #     for y in range(self.map.info.height):
+        #         if self.map.data[x, y] == 0:  # Free space
+        #             dx = x - self.current_position_grid[0]
+        #             dy = y - self.current_position_grid[1]
+        #             dist = np.sqrt(dx**2 + dy**2)
+        #             if dist <= max_radius:
+        #                 theta = np.arctan2(dy, dx)
+        #                 if self._is_valid_candidate(x, y):
+        #                     candidates.append((x, y, theta))
+        #                     if len(candidates) > self.nb_samples:
+        #                         break
+        # return candidates
         """
-        Generate candidate positions by iterating over known free space in the map.
-        Only selects cells with value 0 (free), and within max_sample_radius.
+        Draw nb_samples random camera poses around the robot.
+        Sampling is uniform in area (use sqrt on the radius) and
+        yaw is uniform in [-π, π].
         """
         candidates = []
-        max_radius = int(self.max_sample_radius / self.map.info.resolution)
+        res     = self.map.info.resolution
+        cx, cy  = self.current_position_grid
+        r_max_g = int(self.max_sample_radius / res)
 
-        for x in range(self.map.info.width):
-            for y in range(self.map.info.height):
-                if self.map.data[x, y] == 0:  # Free space
-                    dx = x - self.current_position_grid[0]
-                    dy = y - self.current_position_grid[1]
-                    dist = np.sqrt(dx**2 + dy**2)
-                    if dist <= max_radius:
-                        theta = np.arctan2(dy, dx)
-                        if self._is_valid_candidate(x, y):
-                            candidates.append((x, y, theta))
-                            if len(candidates) > self.nb_samples:
-                                break
+        while len(candidates) < self.nb_samples:
+            # polar draw – uniform in the disc
+            rho  = r_max_g * np.sqrt(np.random.rand())
+            phi  = 2.0 * np.pi * np.random.rand()
+            gx   = cx + int(rho * np.cos(phi))
+            gy   = cy + int(rho * np.sin(phi))
+            yaw  = np.random.uniform(-np.pi, np.pi)
+
+            if self._is_valid_candidate(gx, gy):
+                candidates.append((gx, gy, yaw))
+
         return candidates
 
     
-    def compute_view_score(self, candidate):
-        """
-        Compute the score for a candidate position.
-        This function computes the score for a candidate position based on
-        distance, field of view, and coverage.
-        Parameters:
-            candidate (tuple): The candidate position (x, y, theta).
-        """
-        x, y , _ = candidate
-        scanned_area = []
-        radius = int(2.0 / self.map.info.resolution)
+    # def compute_view_score(self, candidate):
+    #     """
+    #     Compute the score for a candidate position.
+    #     This function computes the score for a candidate position based on
+    #     distance, field of view, and coverage.
+    #     Parameters:
+    #         candidate (tuple): The candidate position (x, y, theta).
+    #     """
+    #     x, y , _ = candidate
+    #     scanned_area = []
+    #     radius = int(2.0 / self.map.info.resolution)
 
-        # create a circular area around the candidate position
-        scanned_area = self._create_grid_circle(x, y, radius)
+    #     # create a circular area around the candidate position
+    #     scanned_area = self._create_grid_circle(x, y, radius)
 
-        # Count known/unknown cells in the scanned area
-        known_area = [(x, y) for x, y in scanned_area if 0 <= x < self.map.info.width and 0 <= y < self.map.info.height]
-        known_cells = sum(self.map.data[x, y] != -1 for x, y in known_area)
-        unknown_cells = len(known_area) - known_cells
+    #     # Count known/unknown cells in the scanned area
+    #     known_area = [(x, y) for x, y in scanned_area if 0 <= x < self.map.info.width and 0 <= y < self.map.info.height]
+    #     known_cells = sum(self.map.data[x, y] != -1 for x, y in known_area)
+    #     unknown_cells = len(known_area) - known_cells
         
-        total_cells = known_cells + unknown_cells
+    #     total_cells = known_cells + unknown_cells
 
-        # Compute distance score
-        #x_grid, y_grid = self._pos_to_grid((x, y))
-        distance = np.sqrt((x - self.current_position_grid[0])**2 + (y - self.current_position_grid[1])**2)
+    #     # Compute distance score
+    #     #x_grid, y_grid = self._pos_to_grid((x, y))
+    #     distance = np.sqrt((x - self.current_position_grid[0])**2 + (y - self.current_position_grid[1])**2)
        
 
-        # Compute scores
-        distance_score = 1.0 / (1.0 + distance)             # Inverse distance
-        coverage_score = unknown_cells / total_cells if total_cells else 0.0  # Fraction of unknown cells
-        fov_score = 1.0 / (1.0 + len(scanned_area))         # Inverse number of cells in the scanned area
+    #     # Compute scores
+    #     distance_score = 1.0 / (1.0 + distance)             # Inverse distance
+    #     coverage_score = unknown_cells / total_cells if total_cells else 0.0  # Fraction of unknown cells
+    #     fov_score = 1.0 / (1.0 + len(scanned_area))         # Inverse number of cells in the scanned area
 
-        # Compute final score
-        score = (self.w_d * distance_score) + (self.w_f * fov_score) + (self.w_ct * coverage_score)
+    #     # Compute final score
+    #     score = (self.w_d * distance_score) + (self.w_f * fov_score) + (self.w_ct * coverage_score)
 
-        return score
+    #     return score
+
+    def compute_view_metrics(self, candidate):
+        gx, gy, _ = candidate
+        r_g   = int(2.0 / self.map.info.resolution)
+        cells = self._create_grid_circle(gx, gy, r_g)
+
+        f_cnt = sum(self._is_frontier(x, y) for x, y in cells)
+        c_cnt = sum(self._is_contour(x, y)  for x, y in cells)
+
+        dist  = np.hypot(gx - self.current_position_grid[0],
+                        gy - self.current_position_grid[1])
+        inv_d = 1.0 / (1.0 + dist)
+
+        return inv_d, f_cnt, c_cnt
+
     
-def compute_NBV(map_msg: OccupancyGrid, 
-                odom_pose: tuple, 
-                nb_samples=100, 
+# def compute_NBV(map_msg: OccupancyGrid, 
+#                 odom_pose: tuple, 
+#                 nb_samples=100, 
+#                 occupancy_radius=0.2,
+#                 max_sample_radius=5.0, 
+#                 # weights=(0.1, 0.8, 0.1)):
+#                 weights = (0.2, 0.6, 0.2)):   # distance, frontier, contour
+
+def compute_NBV(map_msg: OccupancyGrid,
+                odom_pose: tuple,
+                nb_samples=100,
                 occupancy_radius=0.2,
-                max_sample_radius=5.0, 
-                weights=(0.1, 0.8, 0.1)):
+                max_sample_radius=5.0,
+                weights=(0.2, 0.6, 0.2)):   # distance, frontier, contour
+
     """
     Compute the next best view for the robot.
     This function computes the next best view for the robot based on the
@@ -217,9 +298,32 @@ def compute_NBV(map_msg: OccupancyGrid,
     if not candidates:
         print("No valid candidates found.")
         return None
+    
+    ###
+    metrics = [nbv.compute_view_metrics(c) for c in candidates]
+    
+    # d_arr, f_arr, c_arr = map(np.array, zip(*metrics))
 
-    scores = [nbv.compute_view_score(c) for c in candidates]
-    best_candidate = candidates[np.argmax(scores)]
+    # if d_arr.max(): d_arr /= d_arr.max()
+    # if f_arr.max(): f_arr /= f_arr.max()
+    # if c_arr.max(): c_arr /= c_arr.max()
+
+    d_arr, f_arr, c_arr = map(np.array, zip(*metrics))
+
+    d_arr = d_arr.astype(float)
+    f_arr = f_arr.astype(float)
+    c_arr = c_arr.astype(float)
+
+    if d_arr.max(): d_arr /= d_arr.max()
+    if f_arr.max(): f_arr /= f_arr.max()
+    if c_arr.max(): c_arr /= c_arr.max()
+
+    u = nbv.w_d * d_arr + nbv.w_f * f_arr + nbv.w_ct * c_arr
+    best_candidate   = candidates[np.argmax(u)]
+    ####
+
+    # scores = [nbv.compute_view_score(c) for c in candidates]
+    # best_candidate = candidates[np.argmax(scores)]
     x_grid, y_grid, theta = best_candidate
     x_world, y_world = nbv._grid_to_pos((x_grid, y_grid))
 
@@ -240,5 +344,5 @@ if __name__ == '__main__':
     odom_msg = rospy.wait_for_message('/turtlebot/odom_ground_truth', Odometry)
     odom_pose = (odom_msg.pose.pose.position.x, odom_msg.pose.pose.position.y, 0.0)  # Assuming yaw is 0 for simplicity
 
-    compute_NBV(map_msg, odom_pose, nb_samples=100, occupancy_radius=0.2, max_sample_radius=5.0, weights=(0.33, 0.33, 0.34))
+    compute_NBV(map_msg, odom_pose, nb_samples=100, occupancy_radius=0.2, max_sample_radius=5.0, weights=(0.2, 0.6, 0.2))
     bridge_pub.publish(False)

@@ -10,6 +10,8 @@ from NextBestView import compute_NBV
 class FindNBV(py_trees.behaviour.Behaviour):
     def __init__(self, name):
         super(FindNBV, self).__init__(name)
+        self.blackboard = self.attach_blackboard_client(name=self.name)
+        self.blackboard.register_key("goals", access=py_trees.common.Access.WRITE)
         self.goal_pub = None
         self.bridge_pub = None
         self.map = None
@@ -44,6 +46,10 @@ class FindNBV(py_trees.behaviour.Behaviour):
             max_sample_radius=5.0,
             weights=(0.1, 0.8, 0.1)
         )
+
+        if pose is not None:
+            x_w, y_w = pose.position.x, pose.position.y
+            self.blackboard.set("goals", [[x_w, y_w]])   # one‑goal list
 
         if pose is not None:
             pose_stamped = PoseStamped()

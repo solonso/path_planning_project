@@ -145,10 +145,15 @@ class CheckGoals(py_trees.behaviour.Behaviour):
         goals = self.blackboard.get("goals")
         
         # Check if there are no goals
-        if not goals or len(goals)%2!=0:
-            # If there are no goals, return SUCCESS
-            self.logger.info("Not enough Goal points, Returning SUCCESS.")
-            return py_trees.common.Status.SUCCESS
+        # if not goals or len(goals)%2!=0:
+        #     # If there are no goals, return SUCCESS
+        #     self.logger.info("Not enough Goal points, Returning SUCCESS.")
+        #     return py_trees.common.Status.SUCCESS
+        goals = self.blackboard.get("goals")
+        if not goals:
+            self.logger.info("No goal yet → RUNNING")
+            return py_trees.common.Status.RUNNING
+
         else:
             # If there are still goals, return RUNNING or FAILURE based on your logic
             self.logger.info(f"There are {len(goals)} goals left.")

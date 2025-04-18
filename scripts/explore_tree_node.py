@@ -5,14 +5,8 @@ import rospkg
 import py_trees
 import time
 import py_trees.blackboard as bb
-# from MyBehaviours.FollowPath import FollowPath
-# from MyBehaviours import Explore
 from MyBehaviours.Explore import Explore
-
-# from MyBehaviours import FindNBV
 from MyBehaviours.FindNBV import FindNBV
-# from mybehaviors.GetObject import GetObject
-# from mybehaviors.LetObject import LetObject
 from MyBehaviours.PlanPath import PlanPath
 from MyBehaviours.FollowPath import FollowPath
 
@@ -46,16 +40,17 @@ if __name__ == "__main__":
     blackboard = bb.Client(name="blackboard")
     #blackboard.register_key("goals", access=py_trees.common.Access.WRITE)
     blackboard.register_key("goals", access=py_trees.common.Access.WRITE)
-    blackboard.set("goals",  [[2, 0.7],[3,1]])
+    # blackboard.set("goals",  [[2, 0.7],[3,1]])
+    blackboard.set("goals", [])
+
     # Create pick behaviors.
     explore = Explore("Exploration")
-    # find_nbv = FindNBV("FindNBV")
-    plan = PlanPath("PlanPick", blackboard)
+    find_nbv = FindNBV("FindNBV") #  ← new node
+    plan = PlanPath("PlanPath", blackboard) # name changed to PlanPath from PlanPick
     follow = FollowPath("FollowPick")
-    # plan_pick = PlanPath("PlanPick", blackboard)
-    # follow_pick = FollowPath("FollowPick")
-    root.add_children([explore,plan,follow])
-    # root.add_child()
+
+    root.add_children([explore, find_nbv, plan, follow]) #
+    # root.add_children([explore,plan,follow])
 
     # Create and setup the behavior tree.
     behavior_tree = py_trees.trees.BehaviourTree(root=root)
