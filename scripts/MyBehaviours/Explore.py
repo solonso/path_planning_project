@@ -2,6 +2,7 @@ import rospy
 import py_trees
 from geometry_msgs.msg import Twist
 from sensor_msgs.msg import PointCloud2
+from nav_msgs.msg import Odometry, OccupancyGrid
 from std_msgs.msg import Bool
 import numpy as np
 
@@ -19,12 +20,20 @@ class Explore(py_trees.behaviour.Behaviour):
         self.latest_cloud_msg = None
         self.scanning = False
 
+
+        self.grid_map_sub = rospy.Subscriber("/projected_map", OccupancyGrid, self._cbk_grid_map)
+        self.projected_scan =  rospy.Publisher('/projected_scan', OccupancyGrid, queue_size=1)
+        self.last_projected_scan = None
+
     def setup(self):
         """
         Called once during the setup phase of the behavior tree.
         """
         self.cmd_pub = rospy.Publisher("/turtlebot/kobuki/commands/velocity", Twist, queue_size=1)
         self.rate = rospy.Rate(10)  # 10 Hz
+    
+    def _cbk_grid_map(self, msg):
+        self.last_projected_scan = msg
 
     def cloud_cb(self, msg):
         if self.scanning:
@@ -33,7 +42,7 @@ class Explore(py_trees.behaviour.Behaviour):
     def stitch_cb(self, event):
         if self.scanning  and self.latest_cloud_msg is not None:
             rospy.loginfo("Explorer: Stitching and publishing point cloud to OctoMap.")
-            self.exploration_cloud_pub.publish(self.latest_cloud_msg)
+            self.exploration_cloud_pub.publish(self.latest_cloud_msg) 
      
     def initialise(self):
         """
@@ -59,6 +68,7 @@ class Explore(py_trees.behaviour.Behaviour):
         while (rospy.Time.now() - start_time).to_sec() < rotation_time:
             self.cmd_pub.publish(cmd)
             self.rate.sleep()
+        self.projected_scan.publish(self.last_projected_scan)
 
         self.scanning = False
         rospy.loginfo(f"{self.name}: Deactivated point cloud bridge.")

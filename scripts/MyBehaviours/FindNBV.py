@@ -14,7 +14,7 @@ class FindNBV(py_trees.behaviour.Behaviour):
         self.blackboard = self.attach_blackboard_client(name=self.name)
         self.blackboard.register_key("goals", access=py_trees.common.Access.WRITE)
         self.goal_pub = None
-        self.bridge_pub = None
+        # self.bridge_pub = None
         self.map = None
         self.current_pose = None
         self.planner = None
@@ -24,14 +24,14 @@ class FindNBV(py_trees.behaviour.Behaviour):
         self.bad_counter   = 0
 
     def setup(self):
-        self.bridge_pub = rospy.Publisher("/bridge_activation", Bool, queue_size=1, latch=True)
+        # self.bridge_pub = rospy.Publisher("/bridge_activation", Bool, queue_size=1, latch=True)
         self.goal_pub = rospy.Publisher("/next_best_view_goal", PoseStamped, queue_size=1) # TODO
-        self.grid_map_sub = rospy.Subscriber("/projected_map", OccupancyGrid, self._cbk_grid_map)
+        self.grid_map_sub = rospy.Subscriber("/projected_scan", OccupancyGrid, self._cbk_grid_map)
         self.odom_sub = rospy.Subscriber("/turtlebot/odom_ground_truth", Odometry, self._cbk_odom)
 
         # one shared online–RRT instance
         self.planner = OnlinePlanner(
-           gridmap_topic='/projected_map',
+           gridmap_topic='/projected_scan',
            odom_topic='/turtlebot/odom_ground_truth',
            cmd_vel_topic='/turtlebot/kobuki/commands/velocity',
            dominion=np.array([-10.0, 10.0, -10.0, 10.0]),
@@ -40,57 +40,27 @@ class FindNBV(py_trees.behaviour.Behaviour):
         return True
 
     def initialise(self):
-        self.bridge_pub.publish(Bool(True))  # Enable pointcloud update to receive map
+        # self.bridge_pub.publish(Bool(True))  # Enable pointcloud update to receive map
         rospy.loginfo(f"{self.name}: Waiting for map and odom...")
-        rospy.wait_for_message("/projected_map", OccupancyGrid)
-        rospy.wait_for_message("/turtlebot/odom_ground_truth", Odometry)
+        # rospy.wait_for_message("/turtlebot/odom_ground_truth", Odometry)
         rospy.sleep(0.2)
-
-    # def update(self):
-    #     if self.map is None or self.current_pose is None:
-    #         rospy.logwarn(f"{self.name}: Map or pose not ready.")
-    #         return py_trees.common.Status.RUNNING
-
-    #     self.bridge_pub.publish(Bool(False))  # Disable pointcloud update during NBV selection
-
-    #     pose = compute_NBV(
-    #         map_msg=self.map,
-    #         odom_pose=self.current_pose,
-    #         nb_samples=100,
-    #         occupancy_radius=0.2,
-    #         max_sample_radius=5.0,
-    #         weights=(0.1, 0.8, 0.1)
-    #     )
-            
-
-    #     if pose is not None:
-    #         x_w, y_w = pose.position.x, pose.position.y
-    #         self.blackboard.set("goals", [[x_w, y_w]])   # one‑goal list
-    #         pose_stamped = PoseStamped()
-    #         pose_stamped.header.stamp = rospy.Time.now()
-    #         pose_stamped.header.frame_id = self.map.header.frame_id
-    #         pose_stamped.pose = pose
-    #         self.goal_pub.publish(pose_stamped)
-    #         rospy.loginfo(f"{self.name}: Published NBV pose.")
-    #         return py_trees.common.Status.SUCCESS
-    #     else:
-    #         rospy.logwarn(f"{self.name}: Failed to compute NBV.")
-    #         return py_trees.common.Status.FAILURE
-    
+ 
     def update(self):
+        # self.bridge_pub.publish(Bool(True))
+        # rospy.sleep(2)
+        # rospy.wait_for_message("/projected_map", OccupancyGrid)
         if self.map is None or self.current_pose is None:
             rospy.logwarn(f"{self.name}: Map or pose not ready.")
             return py_trees.common.Status.RUNNING
-
-        self.bridge_pub.publish(Bool(False))  # Disable pointcloud update during NBV selection
-
+        # self.bridge_pub.publish(Bool(False))  # Disable pointcloud update during NBV selection
+        
         pose = compute_NBV(
             map_msg=self.map,
             odom_pose=self.current_pose,
             nb_samples=self.nb_samples,          # ← use the stored value
             occupancy_radius=0.2,
             max_sample_radius=5.0,
-            weights=(0.1, 0.8, 0.1)
+            weights=(0.1, 0.6, 0.3) # w_d, w_f, w_ct weights for distance, field of view, and coverage.
         )
 
         if pose is not None:
@@ -150,7 +120,7 @@ class FindNBV(py_trees.behaviour.Behaviour):
         # rospy.loginfo(f"{self.name}: Terminating.")
 
         # re‑enable the point‑cloud bridge for the next Explore action
-        self.bridge_pub.publish(Bool(True))
+        # self.bridge_pub.publish(Bool(True))
         rospy.loginfo(f"{self.name}: Terminating.")
 
     # ================ ROS Callbacks =================

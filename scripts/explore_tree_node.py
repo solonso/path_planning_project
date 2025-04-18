@@ -45,25 +45,27 @@ if __name__ == "__main__":
 
 
     # Create pick behaviors.
-    explore = Explore("Exploration")
+    # init_map = Explore("Scan")
+    scan = Explore("Scan")
     find_nbv = FindNBV("FindNBV") #  ← new node
     plan = PlanPath("PlanPath", blackboard) # name changed to PlanPath from PlanPick
     follow = FollowPath("FollowPath")
 
     # create a decorator to retry until success.
-    loop = py_trees.composites.Sequence("Loop", memory=False)
-    loop.add_children([find_nbv, plan, follow])
+    explore = py_trees.composites.Sequence("Explore", memory=True)
+    explore.add_children([scan,find_nbv, plan, follow])
 
-    keep_running = py_trees.decorators.SuccessIsRunning(
-            name="LoopRuns",
-            child=loop)
+    repeat_explore = py_trees.decorators.Repeat(
+            name="Loop",
+            num_success=20,
+            child=explore)
 
-    done_when_empty = py_trees.decorators.FailureIsSuccess(
-            name="LoopDone",
-            child=keep_running)
+    # done_when_empty = py_trees.decorators.FailureIsSuccess(
+    #         name="LoopDone",
+    #         child=keep_running)
 
     root = py_trees.composites.Sequence("Root", memory=True)
-    root.add_children([explore, done_when_empty]) #
+    root.add_children([repeat_explore]) #
 
     # root.add_children([explore,plan,follow])
 

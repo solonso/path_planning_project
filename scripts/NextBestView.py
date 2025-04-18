@@ -341,8 +341,8 @@ if __name__ == '__main__':
 
     # Example usage
     map_msg = rospy.wait_for_message('/projected_map', OccupancyGrid)
+    bridge_pub.publish(False)
     odom_msg = rospy.wait_for_message('/turtlebot/odom_ground_truth', Odometry)
     odom_pose = (odom_msg.pose.pose.position.x, odom_msg.pose.pose.position.y, 0.0)  # Assuming yaw is 0 for simplicity
 
     compute_NBV(map_msg, odom_pose, nb_samples=100, occupancy_radius=0.2, max_sample_radius=5.0, weights=(0.2, 0.6, 0.2))
-    bridge_pub.publish(False)
