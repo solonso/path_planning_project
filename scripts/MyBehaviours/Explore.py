@@ -10,23 +10,36 @@ class Explore(py_trees.behaviour.Behaviour):
         super(Explore, self).__init__(name)
         self.cmd_pub = None
         self.rate = None
-        self.bridge_pub = None
+        # self.bridge_pub =  rospy.Publisher("/bridge_activation", Bool, queue_size=1, latch=True)
+        self.stitch_time = rospy.get_param("~stitch_time", 2)     # How often to stitch while scanning
+        self.exploration_cloud_pub = rospy.Publisher('/exploration_cloud_in', PointCloud2, queue_size=1)
+        rospy.Timer(rospy.Duration(self.stitch_time), self.stitch_cb)
+
+        self.sub = rospy.Subscriber("/filtered_cloud", PointCloud2, self.cloud_cb, queue_size=1)
+        self.latest_cloud_msg = None
+        self.scanning = False
 
     def setup(self):
         """
         Called once during the setup phase of the behavior tree.
         """
         self.cmd_pub = rospy.Publisher("/turtlebot/kobuki/commands/velocity", Twist, queue_size=1)
-        self.bridge_pub = rospy.Publisher("/bridge_activation", Bool, queue_size=1, latch=True)
         self.rate = rospy.Rate(10)  # 10 Hz
-    
+
+    def cloud_cb(self, msg):
+        if self.scanning:
+            self.latest_cloud_msg = msg
+
+    def stitch_cb(self, event):
+        if self.scanning  and self.latest_cloud_msg is not None:
+            rospy.loginfo("Explorer: Stitching and publishing point cloud to OctoMap.")
+            self.exploration_cloud_pub.publish(self.latest_cloud_msg)
+     
     def initialise(self):
         """
         Called each time the behavior is entered.
         """
         rospy.loginfo(f"{self.name}: Initialising rotation behavior.")
-        self.bridge_pub.publish(True)  # Activate the point cloud bridge
-        rospy.loginfo(f"{self.name}: Activated point cloud bridge.")
             
     def update(self):
         """
@@ -37,20 +50,22 @@ class Explore(py_trees.behaviour.Behaviour):
 
         angular_speed = abs(cmd.angular.z)
         rotation_time = 2 * np.pi / angular_speed  # time for 360°
-
+        # self.bridge_pub.publish(True)  # Activate the point cloud bridge
+        rospy.loginfo(f"{self.name}: Activated point cloud bridge.")
         start_time = rospy.Time.now()
         rospy.loginfo(f"{self.name}: Starting rotation for {rotation_time:.2f} seconds.")
-
+        self.scanning =True
+        
         while (rospy.Time.now() - start_time).to_sec() < rotation_time:
             self.cmd_pub.publish(cmd)
             self.rate.sleep()
 
+        self.scanning = False
+        rospy.loginfo(f"{self.name}: Deactivated point cloud bridge.")
+        # self.bridge_pub.publish(False)  # Deactivate the point cloud bridge
         cmd.angular.z = 0
         self.cmd_pub.publish(cmd)
         rospy.loginfo(f"{self.name}: Rotation completed.")
-        self.bridge_pub.publish(False)  # Deactivate the point cloud bridge
-        rospy.loginfo(f"{self.name}: Deactivated point cloud bridge.")
-
         return py_trees.common.Status.SUCCESS
 
     def terminate(self, new_status):
@@ -61,3 +76,22 @@ class Explore(py_trees.behaviour.Behaviour):
         cmd.angular.z = 0
         self.cmd_pub.publish(cmd)
         rospy.loginfo(f"{self.name}: Terminating behavior.")
+
+
+if __name__ == '__main__':
+    rospy.init_node('explore')
+
+    # Create behavior instance
+    explore = Explore(name="Explore360")
+
+    # Run setup
+    explore.setup()
+
+    # Run one full tick manually
+    # explore.tick_once()
+
+    # Optional: run multiple ticks in a loop (only needed if behavior requires ticking)
+    # Uncomment the following if you want to keep ticking it:
+    while not rospy.is_shutdown():
+        explore.tick_once()
+        rospy.sleep(15)

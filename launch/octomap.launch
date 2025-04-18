@@ -38,5 +38,9 @@
         <param name="pointcloud_max_z" value="2"/>
         <param name="latch" value="false"/>
         <param name="tf_buffer" value="2.0"/>
+        <!-- <param name="occupancy_min" value="0.12"/> 
+        <param name="occupancy_max" value="0.97"/>  -->
+        <param name="occupancy_thres" value="0.75"/> <!-- Threshold to consider a cell as occupied (log-odds of 0.5 = prob 0.5) -->
+
     </node>
 </launch>
