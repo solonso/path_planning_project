@@ -135,6 +135,18 @@ class OnlinePlanner:
             # # remove initial waypoint in the path (current pose is already reached)
             # del self.path[0]                    
         
+    def quick_check(self, start, goal, max_iter=150):
+        if not self.svc.there_is_map:
+            return False
+        try:
+            path = compute_path(start_p=start,
+                            goal_p=goal,
+                            state_validity_checker=self.svc,
+                            dominion=self.dominion,
+                            max_iterations=max_iter)
+            return len(path) > 0
+        except ValueError:
+            return False
 
     # This method is called every 0.1s. It computes the velocity comands in order to reach the 
     # next waypoint in the path. It also sends zero velocity commands if there is no active path.

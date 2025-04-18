@@ -26,6 +26,13 @@ class PlanPath(py_trees.behaviour.Behaviour):
         # planner class object
         self.odom_sub = rospy.Subscriber('/turtlebot/odom_ground_truth', Odometry, self.odom_callback)
         self.current_pos = None
+
+        ####
+        self.failed_goal     = None   # last goal that failed
+        self.failed_attempts = 0
+        self.max_attempts    = 3      # k – tweak as you like
+        ####
+
         
         self.planner=Planner(self.blackboard)
          
@@ -64,13 +71,39 @@ class PlanPath(py_trees.behaviour.Behaviour):
             if len(path.poses) != 0:
                 self.pathPub.publish(path)
 
+                self.failed_goal     = None
+                self.failed_attempts = 0
+
                 return py_trees.common.Status.SUCCESS
             else:
                 self.logger.debug("  {}: Path not found".format(self.name))
                 return py_trees.common.Status.FAILURE
-        except:
-            self.logger.debug("  {}: Error, path not computed".format(self.name))
-            return py_trees.common.Status.FAILURE
+        except Exception as e:
+            # self.logger.debug("  {}: Error, path not computed".format(self.name))
+            # return py_trees.common.Status.FAILURE
+            self.logger.debug("  {}: planner threw {}".format(self.name, e))
+
+            # ---- path‑planning failed ---------------------------------
+            goals = self.blackboard.get("goals")      # fetch from blackboard
+            goal  = goals[0] if goals else None
+
+            if goal == self.failed_goal:
+                self.failed_attempts += 1
+            else:
+                self.failed_goal     = goal
+                self.failed_attempts = 1
+
+            rospy.logwarn(f"[PlanPath] Could not reach {goal}. "
+                        f"attempt {self.failed_attempts}/{self.max_attempts}")
+
+            # drop the goal so FindNBV will choose a new one
+            self.blackboard.set("goals", [])
+
+            if self.failed_attempts >= self.max_attempts:
+                return py_trees.common.Status.FAILURE     # bubble up – decorator will end
+            else:
+                return py_trees.common.Status.RUNNING     # ask for a fresh NBV
+
 
     def terminate(self, new_status):
         self.logger.debug(
@@ -91,7 +124,7 @@ class Planner:
         self.online_planner = OnlinePlanner(gridmap_topic='/projected_map',odom_topic='/turtlebot/odom_ground_truth', cmd_vel_topic='/turtlebot/kobuki/commands/velocity', dominion=np.array([-10.0, 10.0, -10.0, 10.0]), distance_threshold=1)
         self.odom_sub = rospy.Subscriber('/turtlebot/odom_ground_truth', Odometry, self.odom_callback)
         # self.move_goal_sub = rospy.Subscriber("/move_base_simple/goal", PoseStamped, self.get_goal) 
-
+        
     def odom_callback(self, data: Odometry):
         _, _, yaw = tf.transformations.euler_from_quaternion([data.pose.pose.orientation.x, 
                                                               data.pose.pose.orientation.y,
@@ -132,6 +165,7 @@ class Planner:
             self.path.poses.append(poseS)
             
         return self.path
+        
 
 class CheckGoals(py_trees.behaviour.Behaviour):
     def __init__(self, name):

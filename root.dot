@@ -8,8 +8,10 @@ Exploration [fillcolor=gray, fontcolor=black, fontsize=9, label=Exploration, sha
 Root -> Exploration;
 LoopDone [fillcolor=ghostwhite, fontcolor=black, fontsize=9, label=LoopDone, shape=ellipse, style=filled];
 Root -> LoopDone;
+LoopRuns [fillcolor=ghostwhite, fontcolor=black, fontsize=9, label=LoopRuns, shape=ellipse, style=filled];
+LoopDone -> LoopRuns;
 Loop [fillcolor=orange, fontcolor=black, fontsize=9, label=Loop, shape=box, style=filled];
-LoopDone -> Loop;
+LoopRuns -> Loop;
 FindNBV [fillcolor=gray, fontcolor=black, fontsize=9, label=FindNBV, shape=ellipse, style=filled];
 Loop -> FindNBV;
 PlanPath [fillcolor=gray, fontcolor=black, fontsize=9, label=PlanPath, shape=ellipse, style=filled];

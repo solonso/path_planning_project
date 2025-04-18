@@ -54,9 +54,13 @@ if __name__ == "__main__":
     loop = py_trees.composites.Sequence("Loop", memory=False)
     loop.add_children([find_nbv, plan, follow])
 
+    keep_running = py_trees.decorators.SuccessIsRunning(
+            name="LoopRuns",
+            child=loop)
+
     done_when_empty = py_trees.decorators.FailureIsSuccess(
-                                        name="LoopDone",
-                                        child=loop)
+            name="LoopDone",
+            child=keep_running)
 
     root = py_trees.composites.Sequence("Root", memory=True)
     root.add_children([explore, done_when_empty]) #
