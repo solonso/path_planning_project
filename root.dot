@@ -1,0 +1,19 @@
+digraph pastafarianism {
+ordering=out;
+graph [fontname="times-roman"];
+node [fontname="times-roman"];
+edge [fontname="times-roman"];
+Root [fillcolor=orange, fontcolor=black, fontsize=9, label="Ⓜ Root", shape=box, style=filled];
+Exploration [fillcolor=gray, fontcolor=black, fontsize=9, label=Exploration, shape=ellipse, style=filled];
+Root -> Exploration;
+LoopDone [fillcolor=ghostwhite, fontcolor=black, fontsize=9, label=LoopDone, shape=ellipse, style=filled];
+Root -> LoopDone;
+Loop [fillcolor=orange, fontcolor=black, fontsize=9, label=Loop, shape=box, style=filled];
+LoopDone -> Loop;
+FindNBV [fillcolor=gray, fontcolor=black, fontsize=9, label=FindNBV, shape=ellipse, style=filled];
+Loop -> FindNBV;
+PlanPath [fillcolor=gray, fontcolor=black, fontsize=9, label=PlanPath, shape=ellipse, style=filled];
+Loop -> PlanPath;
+FollowPath [fillcolor=gray, fontcolor=black, fontsize=9, label=FollowPath, shape=ellipse, style=filled];
+Loop -> FollowPath;
+}

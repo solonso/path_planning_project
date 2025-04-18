@@ -34,8 +34,8 @@ if __name__ == "__main__":
 
     py_trees.logging.level = py_trees.logging.Level.DEBUG
     rospy.init_node("behavior_trees")
-    root = py_trees.composites.Sequence("RootSequence", memory=True)
-    
+    # root = py_trees.composites.Sequence("RootSequence", memory=True)
+
     # Set up the blackboard
     blackboard = bb.Client(name="blackboard")
     #blackboard.register_key("goals", access=py_trees.common.Access.WRITE)
@@ -43,13 +43,24 @@ if __name__ == "__main__":
     # blackboard.set("goals",  [[2, 0.7],[3,1]])
     blackboard.set("goals", [])
 
+
     # Create pick behaviors.
     explore = Explore("Exploration")
     find_nbv = FindNBV("FindNBV") #  ← new node
     plan = PlanPath("PlanPath", blackboard) # name changed to PlanPath from PlanPick
-    follow = FollowPath("FollowPick")
+    follow = FollowPath("FollowPath")
 
-    root.add_children([explore, find_nbv, plan, follow]) #
+    # create a decorator to retry until success.
+    loop = py_trees.composites.Sequence("Loop", memory=False)
+    loop.add_children([find_nbv, plan, follow])
+
+    done_when_empty = py_trees.decorators.FailureIsSuccess(
+                                        name="LoopDone",
+                                        child=loop)
+
+    root = py_trees.composites.Sequence("Root", memory=True)
+    root.add_children([explore, done_when_empty]) #
+
     # root.add_children([explore,plan,follow])
 
     # Create and setup the behavior tree.

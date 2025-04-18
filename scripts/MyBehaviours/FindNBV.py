@@ -46,12 +46,11 @@ class FindNBV(py_trees.behaviour.Behaviour):
             max_sample_radius=5.0,
             weights=(0.1, 0.8, 0.1)
         )
+            
 
         if pose is not None:
             x_w, y_w = pose.position.x, pose.position.y
             self.blackboard.set("goals", [[x_w, y_w]])   # one‑goal list
-
-        if pose is not None:
             pose_stamped = PoseStamped()
             pose_stamped.header.stamp = rospy.Time.now()
             pose_stamped.header.frame_id = self.map.header.frame_id
