@@ -7,6 +7,9 @@ from nav_msgs.msg import Odometry, OccupancyGrid
 from geometry_msgs.msg import PoseStamped
 from NextBestView import compute_NBV
 from MyBehaviours.turtlebot_online_path_planning_node_conti import OnlinePlanner
+from visualization_msgs.msg import Marker, MarkerArray
+from geometry_msgs.msg import PoseArray, Pose,Point,Quaternion
+
 
 class FindNBV(py_trees.behaviour.Behaviour):
     def __init__(self, name, nb_samples=100):
@@ -22,13 +25,17 @@ class FindNBV(py_trees.behaviour.Behaviour):
         self.nb_samples = nb_samples
         self.max_blacklist = max(8, int(0.25 * self.nb_samples))
         self.bad_counter   = 0
+        self.candidate_data_pub = None
+        self.candidates_pub = rospy.Publisher("/nbv_candidates_data", PoseArray, queue_size=10)
+        self.pose_pub = rospy.Publisher("/nbv_selected_pose", PoseStamped, queue_size=10)
+
 
     def setup(self):
         # self.bridge_pub = rospy.Publisher("/bridge_activation", Bool, queue_size=1, latch=True)
         self.goal_pub = rospy.Publisher("/next_best_view_goal", PoseStamped, queue_size=1) # TODO
         self.grid_map_sub = rospy.Subscriber("/projected_scan", OccupancyGrid, self._cbk_grid_map)
         self.odom_sub = rospy.Subscriber("/turtlebot/odom_ground_truth", Odometry, self._cbk_odom)
-
+         
         # one shared online–RRT instance
         self.planner = OnlinePlanner(
            gridmap_topic='/projected_scan',
@@ -54,14 +61,21 @@ class FindNBV(py_trees.behaviour.Behaviour):
             return py_trees.common.Status.RUNNING
         # self.bridge_pub.publish(Bool(False))  # Disable pointcloud update during NBV selection
         
-        pose = compute_NBV(
+        pose,candidates = compute_NBV(
             map_msg=self.map,
             odom_pose=self.current_pose,
-            nb_samples=self.nb_samples,          # ← use the stored value
-            occupancy_radius=0.2,
-            max_sample_radius=5.0,
-            weights=(0.1, 0.6, 0.3) # w_d, w_f, w_ct weights for distance, field of view, and coverage.
+            nb_samples=self.nb_samples,          # use the stored value
+            occupancy_radius=0.05,#0.2
+            max_sample_radius=50.0,#5
+            weights=(0.05, 0.62, 0.33) # w_d, w_f, w_ct weights for distance, field of view, and coverage.
         )
+
+        pose_array_msg = PoseArray()
+        pose_array_msg.header.stamp = rospy.Time.now()
+        pose_array_msg.header.frame_id = self.map.header.frame_id
+        pose_array_msg.poses = [Pose(position=Point(x=c[0], y=c[1], z=0), orientation=Quaternion(0, 0, 0, 1)) for c in candidates]
+        self.candidates_pub.publish(pose_array_msg)
+
 
         if pose is not None:
             # ========== ADD THIS BLOCK ==========
@@ -103,11 +117,17 @@ class FindNBV(py_trees.behaviour.Behaviour):
 
             x_w, y_w = best_pose.x, best_pose.y
             self.blackboard.set("goals", [[x_w, y_w]])   # one‑goal list
-            pose_stamped = PoseStamped()
-            pose_stamped.header.stamp = rospy.Time.now()
-            pose_stamped.header.frame_id = self.map.header.frame_id
-            pose_stamped.pose = pose
-            self.goal_pub.publish(pose_stamped)
+            pose_msg = PoseStamped()
+            pose_msg.header.stamp = rospy.Time.now()
+            pose_msg.header.frame_id = self.map.header.frame_id
+            pose_msg.pose = pose
+            self.pose_pub.publish(pose_msg)
+
+            # pose_stamped = PoseStamped()
+            # pose_stamped.header.stamp = rospy.Time.now()
+            # pose_stamped.header.frame_id = self.map.header.frame_id
+            # pose_stamped.pose = pose
+            # self.goal_pub.publish(pose_stamped)
             rospy.loginfo(f"{self.name}: Published NBV pose.")
             return py_trees.common.Status.SUCCESS
 

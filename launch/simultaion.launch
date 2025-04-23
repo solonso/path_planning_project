@@ -1,4 +1,13 @@
 <launch>
     <include file="$(find hands_on_planning_project)/launch/turtlebot_basic.launch"/> 
     <include file="$(find hands_on_planning_project)/launch/octomap.launch"/> 
+
+    <!-- Visualizer -->
+    <node name="visualizer" pkg="hands_on_planning_project" type="visualizer_node.py" output="screen"/>
+   
+    <!-- Explore Tree -->
+    <!-- <node name="explore_tree" pkg="hands_on_planning_project" type="explore_tree_node.py" output="screen"/> -->
+
+
+
 </launch>

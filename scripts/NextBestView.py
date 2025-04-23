@@ -328,7 +328,7 @@ def compute_NBV(map_msg: OccupancyGrid,
     x_world, y_world = nbv._grid_to_pos((x_grid, y_grid))
 
     print(f"Best NBV → x: {x_world:.2f}, y: {y_world:.2f}, theta: {theta:.2f} rad")
-    return nbv._create_pose(x_world, y_world, theta)
+    return nbv._create_pose(x_world, y_world, theta), candidates
 
 
 if __name__ == '__main__':

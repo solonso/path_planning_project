@@ -1,9 +1,6 @@
 import numpy as np
 from tqdm import tqdm
-import copy 
-import math
-import rospy
-from pick_up_objects_task.srv import CheckPath
+import copy  
 
 
 def wrap_angle(angle):
