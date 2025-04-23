@@ -5,6 +5,9 @@ import math
 import rospy
 from pick_up_objects_task.srv import CheckPath
 
+from MyBehaviours.dubins import Dubins
+
+
 
 def wrap_angle(angle):
     return (angle + ( 2.0 * np.pi * np.floor( ( np.pi - angle ) / ( 2.0 * np.pi ) ) ) )
@@ -123,9 +126,33 @@ class Conti_Planner:
         self.dominion = dominion
         self.dq = dq
         self.p = p
+
+        # initialize dubins planner with fixed radius and resolution
+        self.dubins = Dubins(radius=0.4, point_separation=0.05)  # adjust if needed
+        print("Dubins planner initialized with radius =", self.dubins.radius)
+
+
+
         self.goal = goal
         self.start = start
-        self.nodes = [{'point': np.array(self.start)[:2], 'parent': None, 'cost' : 0}]
+
+        # self.nodes = [{'point': np.array(self.start)[:2], 'parent': None, 'cost' : 0}]
+        ########
+        # self.start must already contain yaw; if not, append 0.0 here.
+        # if len(self.start) == 2:
+        #     # self.start = self.start + [0.0]
+        #     self.start = self.start + (0.0,)  # Fix: tuple addition
+
+        if len(self.start) == 2:
+            self.start = list(self.start) + [0.0]
+        else:
+            self.start = list(self.start)
+
+
+        self.nodes = [{'point': np.array(self.start),    # [x, y, ψ]
+                    'parent': None,
+                    'cost': 0}]
+        ########
         # self.expand_obstacle()
     
     def expand_obstacle(self):
@@ -149,63 +176,151 @@ class Conti_Planner:
         #re assign the expanded grid to the map
         self.svc.map = grid
 
+    # def compute_path(self, q_goal):
+    #     q_goal = np.array(q_goal)
+    #     for _ in tqdm(range(self.max_iter)):
+    #         # Get valid random point
+    #         q_rand = self.find_valid_random_point()
+            
+    #         # Finding nearest node
+    #         # q_near = self.nearest_vertex(q_rand)
+
+    #         q_near = self.nearest_vertex(q_rand)
+    #         if q_near is None:
+    #             continue  # No valid parent found for this sample
+            
+    #         # Steer towards random point
+    #         # q_new = self.steer(q_near['point'], q_rand)
+    #         ########
+    #         q_new, segment = self.steer(q_near['point'], q_rand)
+    #         if q_new is None or segment is None:
+    #             continue
+
+    #         if not self.check_segment(segment):
+    #             continue
+    #         #######
+
+            
+    #         # Check path validity
+    #         # if self.check_segment(q_new, q_near['point']):
+    #         #######
+    #         if self.check_segment(segment):
+    #         #######
+    #             # Find nearby nodes
+    #             near_nodes = self.find_near_nodes(q_new, max_dist=5)
+                
+    #             # Initialize cost through nearest node
+    #             # min_cost = q_near['cost'] + np.linalg.norm(q_new - q_near['point'])
+    #             #####
+    #             min_cost = q_near['cost'] + np.sum(np.linalg.norm(np.diff(segment, axis=0), axis=1))
+    #             #######
+    #             q_new_parent = q_near
+                
+    #             # Check for cheaper paths through nearby nodes
+    #             for node in near_nodes:
+    #                 # if self.check_segment(q_new, node['point']):
+    #                 if self.check_segment(segment):
+    #                     # potential_cost = node['cost'] + np.linalg.norm(q_new - node['point'])
+    #                     potential_cost = node['cost'] + np.linalg.norm(q_new[:2] - node['point'][:2])
+
+    #                     if potential_cost < min_cost:
+    #                         min_cost = potential_cost
+    #                         q_new_parent = node
+                
+    #             # Add new node to tree with optimal parent
+    #             new_node = self.add_new_node(q_new, q_new_parent, min_cost, segment=segment)
+                
+    #             # TODO:Rewire tree 
+    #             # self.rewire(new_node, near_nodes)
+                
+    #             # Check goal proximity
+    #             # if (np.linalg.norm(new_node['point'] - q_goal) <= self.dq and 
+    #             #     self.check_segment(new_node['point'], q_goal)):
+    #             if (np.linalg.norm(new_node['point'][:2] - q_goal[:2]) <= self.dq and 
+    #                 self.check_segment([new_node['point'][:2], q_goal[:2]])):
+    #                 print("Checking goal proximity. node:", new_node['point'], "goal:", q_goal)
+
+                    
+    #                 # Add goal node to tree
+    #                 # goal_cost = new_node['cost'] + np.linalg.norm(q_goal - new_node['point'])
+    #                 goal_cost = new_node['cost'] + np.linalg.norm(q_goal[:2] - new_node['point'][:2])
+    #                 # goal_node = self.add_new_node(q_goal, new_node, goal_cost)
+    #                 goal_segment = [new_node['point'], q_goal]
+    #                 goal_node = self.add_new_node(q_goal, new_node, goal_cost, segment=goal_segment)
+                    
+    #                 # Reconstruct and validate full path
+    #                 total_path = self.reconstruct_path(goal_node)
+    #                 total_path = [p[:2] for p in total_path]
+
+                    
+    #                 # return total_path
+    #                 if self.svc.check_path(total_path):
+    #                     # Smooth path
+    #                     smth_path = self.smooth_path(total_path, self.start, q_goal)
+    #                     smth_path = [p[:2] for p in smth_path]
+    #                     if self.svc.check_path(smth_path):
+    #                         return smth_path
+        
+    #     raise ValueError("Path not found\n")
+
     def compute_path(self, q_goal):
+        if len(q_goal) == 2:
+            q_goal = np.array(list(q_goal) + [0.0])
+        else:
+            q_goal = np.array(q_goal)
+
         q_goal = np.array(q_goal)
         for _ in tqdm(range(self.max_iter)):
-            # Get valid random point
             q_rand = self.find_valid_random_point()
-            
-            # Finding nearest node
             q_near = self.nearest_vertex(q_rand)
-            
-            # Steer towards random point
-            q_new = self.steer(q_near['point'], q_rand)
-            
-            # Check path validity
-            if self.check_segment(q_new, q_near['point']):
-                # Find nearby nodes
-                near_nodes = self.find_near_nodes(q_new, max_dist=5)
-                
-                # Initialize cost through nearest node
-                min_cost = q_near['cost'] + np.linalg.norm(q_new - q_near['point'])
-                q_new_parent = q_near
-                
-                # Check for cheaper paths through nearby nodes
-                for node in near_nodes:
-                    if self.check_segment(q_new, node['point']):
-                        potential_cost = node['cost'] + np.linalg.norm(q_new - node['point'])
-                        if potential_cost < min_cost:
-                            min_cost = potential_cost
-                            q_new_parent = node
-                
-                # Add new node to tree with optimal parent
-                new_node = self.add_new_node(q_new, q_new_parent, min_cost)
-                
-                # TODO:Rewire tree 
-                # self.rewire(new_node, near_nodes)
-                
-                # Check goal proximity
-                if (np.linalg.norm(new_node['point'] - q_goal) <= self.dq and 
-                    self.check_segment(new_node['point'], q_goal)):
-                    
-                    # Add goal node to tree
-                    goal_cost = new_node['cost'] + np.linalg.norm(q_goal - new_node['point'])
-                    goal_node = self.add_new_node(q_goal, new_node, goal_cost)
-                    
-                    # Reconstruct and validate full path
-                    total_path = self.reconstruct_path(goal_node)
-                    
-                    # return total_path
-                    if self.svc.check_path(total_path):
-                        # Smooth path
-                        smth_path = self.smooth_path(total_path, self.start, q_goal)
-                        if self.svc.check_path(smth_path):
-                            return smth_path
-        
+            if q_near is None:
+                continue
+
+            q_new, segment = self.steer(q_near['point'], q_rand)
+            if q_new is None or segment is None:
+                continue
+            if not self.check_segment(segment):
+                continue
+
+            near_nodes = self.find_near_nodes(q_new, max_dist=5)
+            min_cost = q_near['cost'] + np.sum(np.linalg.norm(np.diff(segment, axis=0), axis=1))
+            q_new_parent = q_near
+
+            for node in near_nodes:
+                if self.check_segment(segment):
+                    potential_cost = node['cost'] + np.linalg.norm(q_new[:2] - node['point'][:2])
+                    if potential_cost < min_cost:
+                        min_cost = potential_cost
+                        q_new_parent = node
+
+            new_node = self.add_new_node(q_new, q_new_parent, min_cost, segment=segment)
+
+            if (np.linalg.norm(new_node['point'][:2] - q_goal[:2]) <= self.dq and 
+                self.check_segment([new_node['point'][:2], q_goal[:2]])):
+
+                print("Checking goal proximity. node:", new_node['point'], "goal:", q_goal)
+
+                goal_cost = new_node['cost'] + np.linalg.norm(q_goal[:2] - new_node['point'][:2])
+                goal_segment = [new_node['point'], q_goal]
+                goal_node = self.add_new_node(q_goal, new_node, goal_cost, segment=goal_segment)
+
+                total_path = self.reconstruct_path(goal_node)
+
+                # Do not truncate here
+                if self.svc.check_path([p[:2] for p in total_path]):
+                    smth_path = self.smooth_path(total_path, self.start, q_goal)
+                    if self.svc.check_path([p[:2] for p in smth_path]):
+                        return smth_path
+
         raise ValueError("Path not found\n")
+
 
     #Done 5
     def smooth_path(self, path, start, goal):
+        path = [p[:2] for p in path]
+        start = start[:2]
+        goal = goal[:2]
+
         # Optionally, you can implement a finction to smooth the RRT path.
         if len(path) < 2:
             return path
@@ -219,7 +334,9 @@ class Conti_Planner:
             found_connection = False
             # Check points backward from start to goal (exclude goal)
             for point in reversed(path[:-1]):  
-                if self.svc.check_path([point, current]):
+                # if self.svc.check_path([point, current]):
+                if self.svc.check_path([point[:2], current[:2]]):
+
                     smooth.append(point)
                     current = point
                     found_connection = True
@@ -260,96 +377,234 @@ class Conti_Planner:
                 if (0 <= map_idx[0] < self.svc.map.shape[0]) and (0 <= map_idx[1] < self.svc.map.shape[1]):
                     # Check if the cell is free (assuming free cells are marked with 0)
                     if self.svc.map[map_idx] == 0:
-                        return (x, y)
+                        # return (x, y)
+                        #####
+                        return (x, y, np.random.uniform(-np.pi, np.pi))
+                    
+
                     
     #Done 2
-    def nearest_vertex(self, q_rand):
-        min_dist = np.inf
-        nearest = None
-        tree = self.nodes
-        for node in tree:
-            if node['point'] is None:
-                continue  # Skip invalid nodes
-            # Extract 2D coordinates
-            node_x = node['point'][0]
-            node_y = node['point'][1]
+    # def nearest_vertex(self, q_rand):
+    #     min_dist = np.inf
+    #     nearest = None
+    #     tree = self.nodes
+    #     for node in tree:
+    #         if node['point'] is None:
+    #             continue  # Skip invalid nodes
+    #         # Extract 2D coordinates
+    #         node_x = node['point'][0]
+    #         node_y = node['point'][1]
             
-            # Equivalent distance calculation
-            dist = np.hypot(node_x - q_rand[0], node_y - q_rand[1])
+    #         # Equivalent distance calculation
+    #         # dist = np.hypot(node_x - q_rand[0], node_y - q_rand[1])
+    #         ######
+    #         dist = np.linalg.norm(np.array([node_x, node_y]) - np.array(q_rand[:2]))
 
-            if dist < min_dist:
-                min_dist = dist
-                nearest = node  # Return the full node object
-        return nearest   
+
+    #         if dist < min_dist:
+    #             min_dist = dist
+    #             nearest = node  # Return the full node object
+    #     return nearest
+    #
+    # def nearest_vertex(self, q_rand):
+    #     best = None
+    #     best_cost = float('inf')
+    #     for node in self.nodes:
+    #         try:
+    #             dub_opts = self.dubins.all_options(node['point'], q_rand)
+    #             best_opt = min(dub_opts, key=lambda x: x[0])  # shortest path
+    #             if best_opt[0] < best_cost:
+    #                 best = node
+    #                 best_cost = best_opt[0]
+    #         except:
+    #             continue
+    #     return best
+
+    def nearest_vertex(self, q_rand):
+        best = None
+        best_cost = float('inf')
+        for node in self.nodes:
+            try:
+                dub_opts = self.dubins.all_options(node['point'], q_rand)
+                finite_opts = [opt for opt in dub_opts if opt[0] != float('inf')]
+                if not finite_opts:
+                    continue  # ← safe here, inside the for-loop
+                best_opt = min(finite_opts, key=lambda x: x[0])
+                if best_opt[0] < best_cost:
+                    best = node
+                    best_cost = best_opt[0]
+            except Exception as e:
+                # log error if needed
+                continue
+        return best
+
+   
 
     #Done 3
+    # def steer(self, q_near, q_rand):
+    #     q_near_np = np.array(q_near)
+    #     q_rand_np = np.array(q_rand)
+    #     direction = q_rand_np - q_near_np
+    #     dist = np.linalg.norm(direction)
+
+    #     if dist == 0:
+    #         return q_near_np
+        
+    #     if self.dq > dist:
+    #         return q_rand_np  # Return full random_point if within delta_q range
+        
+    #     step = min(self.dq, dist)
+    #     direction_unit = direction / dist
+
+    #     q_new = q_near_np + direction_unit * step
+    #     return np.array([(q_new[0]), (q_new[1])])
+
     def steer(self, q_near, q_rand):
-        q_near_np = np.array(q_near)
-        q_rand_np = np.array(q_rand)
-        direction = q_rand_np - q_near_np
-        dist = np.linalg.norm(direction)
+        dub_opts = self.dubins.all_options(q_near, q_rand)
+        # best_opt = min(dub_opts, key=lambda x: x[0])
+        finite_opts = [opt for opt in dub_opts if opt[0] != float('inf')]
+        if not finite_opts:
+            return None, None  # ← no continue here, just return
+        best_opt = min(finite_opts, key=lambda x: x[0])
 
-        if dist == 0:
-            return q_near_np
-        
-        if self.dq > dist:
-            return q_rand_np  # Return full random_point if within delta_q range
-        
-        step = min(self.dq, dist)
-        direction_unit = direction / dist
 
-        q_new = q_near_np + direction_unit * step
-        return np.array([(q_new[0]), (q_new[1])])
+        path_pts = self.dubins.generate_points(q_near, q_rand, best_opt[1], best_opt[2])
+
+        if len(path_pts) < 2:
+            return None, None  # can't steer
+
+        # get cumulative arc length
+        dists = np.linalg.norm(np.diff(path_pts, axis=0), axis=1)
+        cum_dists = np.hstack(([0], np.cumsum(dists)))
+        idx = np.searchsorted(cum_dists, self.dq)
+
+        if idx >= len(path_pts):
+            idx = len(path_pts) - 1
+
+        q_new_xy = path_pts[idx]
+        if idx+1 < len(path_pts):
+            delta = path_pts[idx+1] - path_pts[idx]
+        else:
+            delta = path_pts[idx] - path_pts[idx-1]
+        psi = np.arctan2(delta[1], delta[0])
+        q_new = np.array([q_new_xy[0], q_new_xy[1], psi])
+        # segment = path_pts[:idx+1]
+        segment = []
+        # for pt in path_pts[:idx+1]:
+        #     segment.append([pt[0], pt[1], psi])  # Add fixed heading
+        for pt in path_pts[:idx+1]:
+            if len(pt) == 3:
+                segment.append(pt)
+            else:
+                segment.append([pt[0], pt[1], psi])  # fallback
+
+
+        return q_new, segment
+
     
     #Done 4
-    def reconstruct_path(self, goal_node):
-        path = [goal_node['point']]
-        current = goal_node
-        # Loop until start node (parent is None)
-        while current['parent'] is not None:
+    # def reconstruct_path(self, goal_node):
+    #     path = [goal_node['point']]
+    #     current = goal_node
+    #     # Loop until start node (parent is None)
+    #     while current['parent'] is not None:
 
-            # 
-            parent_found = None
-            for node in self.nodes:  #
-                if np.array_equal(node['point'], current['parent']):
-                    parent_found = node
-                    break
+    #         # 
+    #         parent_found = None
+    #         for node in self.nodes:  #
+    #             if np.array_equal(node['point'], current['parent']):
+    #                 parent_found = node
+    #                 break
                     
-            if parent_found is None:  # 
-                break
+    #         if parent_found is None:  # 
+    #             break
                 
-            current = parent_found
-            path.append(current['point'])  # 
+    #         current = parent_found
+    #         path.append(current['point'])  # 
         
-        return path[::-1]  # 
+    #     return path[::-1]  # 
+
+    # def reconstruct_path(self, goal_node):
+    #     full_path = []
+    #     current = goal_node
+    #     while current['parent'] is not None:
+    #         full_path = current['segment'] + full_path  # prepend
+    #         current = next(node for node in self.nodes if np.array_equal(node['point'], current['parent']))
+    #     return full_path
+
+    def reconstruct_path(self, goal_node):
+        full_path = []
+        current = goal_node
+        while current['parent'] is not None:
+            full_path = current['segment'] + full_path  # prepend Dubins arc
+            current = next(node for node in self.nodes if np.array_equal(node['point'], current['parent']))
+        return full_path
+
+
     
     ####Check###
-    def add_new_node(self, new_point, parent_node, new_node_cost):
-        parent_point = parent_node['point'] if parent_node and 'point' in parent_node else None
-        cost = new_node_cost if parent_point is not None else 0  # Ensure proper cost assignment
+    # def add_new_node(self, new_point, parent_node, new_node_cost):
+    #     parent_point = parent_node['point'] if parent_node and 'point' in parent_node else None
+    #     cost = new_node_cost if parent_point is not None else 0  # Ensure proper cost assignment
         
+    #     new_node = {
+    #         'point': new_point,
+    #         'parent': parent_point,
+    #         'cost': cost
+    #     }
+    #     self.nodes.append(new_node)
+    #     return new_node
+
+    def add_new_node(self, new_point, parent_node, new_node_cost, segment=None):
+        parent_point = parent_node['point'] if parent_node and 'point' in parent_node else None
+        cost = new_node_cost if parent_point is not None else 0
+
         new_node = {
             'point': new_point,
             'parent': parent_point,
-            'cost': cost
+            'cost': cost,
+            'segment': segment  # NEW: save segment
         }
         self.nodes.append(new_node)
+
+        if segment is not None:
+            assert all(len(p) == 3 for p in segment), f"Invalid segment: {segment}"
+
         return new_node
+        ####
     
     def find_valid_random_point(self):
         qrand = self.sample_random_point()
         return qrand if self.svc.is_valid(qrand) else self.find_valid_random_point()
 
-    def check_segment(self, q_new, q_near):
-        return self.svc.check_path([q_new, q_near])
+    # def check_segment(self, q_new, q_near):
+    #     return self.svc.check_path([q_new, q_near])
+
+    ####
+    # def check_segment(self, segment):
+    #     return self.svc.check_path(segment.tolist(), step_size=0.02)
+    def check_segment(self, segment):
+        # segment can be either list or np.ndarray — handle both
+        if hasattr(segment, "tolist"):
+            return self.svc.check_path(segment.tolist(), step_size=0.02)
+        return self.svc.check_path(segment, step_size=0.02)
+    ####
+
 
     def find_near_nodes(self, new_point, max_dist):
         near = []
-        new_point_arr = np.array(new_point)  # Convert new_point to a NumPy array
+        new_point_arr = np.array(new_point[:2])
         for node in self.nodes:
-            node_point = np.array(node['point'][:2])
-            if np.linalg.norm(np.subtract(new_point_arr, node_point)) <= max_dist:
+            node_point_arr = np.array(node['point'][:2])
+            if np.linalg.norm(new_point_arr - node_point_arr) <= max_dist:
+
                 near.append(node)
+
+        # new_point_arr = np.array(new_point)  # Convert new_point to a NumPy array
+        # for node in self.nodes:
+        #     node_point = np.array(node['point'][:2])
+        #     if np.linalg.norm(np.subtract(new_point_arr, node_point)) <= max_dist:
+        #         near.append(node)
         return near
 
 
@@ -370,45 +625,76 @@ class Conti_Planner:
         if a is None or b is None:
             return False
         # print(f"Checking proximity: {np.linalg.norm(np.array(a)-np.array(b)) <= tol}")
-        return np.linalg.norm(np.array(a)-np.array(b)) <= tol
+        # return np.linalg.norm(np.array(a)-np.array(b)) <= tol
+        return np.linalg.norm(np.array(a[:2]) - np.array(b[:2])) <= tol
 
 
 
 # Planner: This function has to plan a path from start_p to goal_p. To check if a position is valid the 
 # StateValidityChecker class has to be used. The planning dominion must be specified as well as the maximum planning time.
 # The planner returns a path that is a list of poses ([x, y]).
-def compute_path(start_p, goal_p, state_validity_checker, dominion, max_iterations=1000):
-    # Validate start and goal positions
-    if not state_validity_checker.is_valid(start_p) :#or not state_validity_checker.is_valid(goal_p):
-        return []
+# def compute_path(start_p, goal_p, state_validity_checker, dominion, max_iterations=1000):
+#     # Validate start and goal positions
+#     if not state_validity_checker.is_valid(start_p) :#or not state_validity_checker.is_valid(goal_p):
+#         return []
     
-    # CORRECTED PARAMETER ORDER
+#     # CORRECTED PARAMETER ORDER
+#     planner = Conti_Planner(
+#         start=start_p,
+#         goal=goal_p,  # Was missing this parameter
+#         state_validity_checker=state_validity_checker,
+#         max_iterations=max_iterations,
+#         dominion=dominion,
+#         dq=2, # try increasing this for dubins to use (1 before)
+#         p=0.2
+#     )
+
+#     # Compute raw path using RRT*
+#     raw_path = planner.compute_path(goal_p)  # Pass goal to planner's method
+#     ####
+#     raw_path = [p[:2] for p in raw_path]
+    
+    
+#     # Smooth the path if one was found
+#     if not raw_path:
+#         return []
+    
+#     # smooth_path = planner.smooth_path(raw_path, start_p, goal_p)
+    
+#     # Final validation check
+#     # if state_validity_checker.check_path(smooth_path):
+#     #     return smooth_path
+#     # return []
+#     # if state_validity_checker.check_path(raw_path):
+#     #     return raw_path
+
+#     if state_validity_checker.check_path(raw_path):
+#         return raw_path
+
+
+#     return []
+def compute_path(start_p, goal_p, state_validity_checker, dominion, max_iterations=1000):
+    if not state_validity_checker.is_valid(start_p):
+        return []
+
     planner = Conti_Planner(
         start=start_p,
-        goal=goal_p,  # Was missing this parameter
+        goal=goal_p,
         state_validity_checker=state_validity_checker,
         max_iterations=max_iterations,
         dominion=dominion,
-        dq=1,
+        dq=2,
         p=0.2
     )
 
-    # Compute raw path using RRT*
-    raw_path = planner.compute_path(goal_p)  # Pass goal to planner's method
-    
-    # Smooth the path if one was found
-    if not raw_path:
-        return []
-    
-    # smooth_path = planner.smooth_path(raw_path, start_p, goal_p)
-    
-    # Final validation check
-    # if state_validity_checker.check_path(smooth_path):
-    #     return smooth_path
-    # return []
-    if state_validity_checker.check_path(raw_path):
+    raw_path = planner.compute_path(goal_p)
+
+    # Use 2D version for checking only
+    if state_validity_checker.check_path([p[:2] for p in raw_path]):
         return raw_path
+
     return []
+
 
 
 # Controller: Given the current position and the goal position, this function computes the desired 

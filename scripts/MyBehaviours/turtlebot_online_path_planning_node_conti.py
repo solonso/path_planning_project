@@ -112,7 +112,8 @@ class OnlinePlanner:
         # TODO: plan a path from self.current_pose to self.goal
         current =self.current_pose[0:2]# self.svc.__position_to_map__(np.array([self.current_pose[0],self.current_pose[1]]))
         computed_path= compute_path(start_p=current, goal_p=self.goal, state_validity_checker=self.svc, dominion=self.dominion, max_iterations=1000)#(start_p=current, goal_p=self.goal,smooth_path=True,state_validity_checker=self.svc, max_iterations=3000)
-        self.path = computed_path# [self.svc.__map_to_position__(p) for p in computed_path]
+        # self.path = computed_path# [self.svc.__map_to_position__(p) for p in computed_path]
+        self.path = [p[:2] for p in computed_path]  # force 2D points
 
         # TODO: If planning fails, consider increasing the planning time, retry the planning a few times, etc.
         if len(self.path) == 0:
@@ -123,7 +124,8 @@ class OnlinePlanner:
                 print("Planning failed. Retrying...")
                 # Retry planning
                 computed_path= compute_path(start_p=current, goal_p=self.goal, state_validity_checker=self.svc, dominion=self.dominion, max_iterations=1000)#compute_path(self.current_pose[0:2], self.goal, self.svc.map, self.svc, max_iterations=3000)
-                self.path = computed_path#[self.svc.__map_to_position__(p) for p in computed_path]
+                # self.path = computed_path#[self.svc.__map_to_position__(p) for p in computed_path]
+                self.path = [p[:2] for p in computed_path]  # force 2D points
         if len(self.path) == 0:
             print("Path not found!")
         else:

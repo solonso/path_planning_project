@@ -150,6 +150,9 @@ class Planner:
         #     # if goal:
         self.online_planner.current_pose = self.current_pos
         self.waypoints = self.online_planner.plan()
+        ####
+        self.waypoints = [pt[:2] for pt in self.waypoints]  # drop heading
+        #####
         if len(self.waypoints)==0:
             self.path.poses.clear()
             return self.path.poses

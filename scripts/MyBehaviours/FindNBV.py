@@ -78,6 +78,8 @@ class FindNBV(py_trees.behaviour.Behaviour):
                 rospy.logwarn(f"{self.name}: quick‑check skipped, map not ready.")
                 return py_trees.common.Status.RUNNING
             
+            rospy.loginfo(f"Checking NBV goal at: ({best_pose.x:.2f}, {best_pose.y:.2f})")
+
             # use only (x, y) for the probe
             probe_ok = self.planner.quick_check(
                 start=self.current_pose[0:2],
@@ -85,20 +87,21 @@ class FindNBV(py_trees.behaviour.Behaviour):
                 max_iter=600    # can change to 150
             )
 
-            if not probe_ok:
-                rospy.logwarn(f"{self.name}: NBV path not valid, blacklisting.")
-                if not hasattr(self, "blacklist"):
-                    self.blacklist = []
-                self.blacklist.append(best_pose)
+            #===========================================TO WORK ON
+            # if not probe_ok:
+            #     rospy.logwarn(f"{self.name}: NBV path not valid, blacklisting.")
+            #     if not hasattr(self, "blacklist"):
+            #         self.blacklist = []
+            #     self.blacklist.append(best_pose)
                 
-                self.bad_counter += 1
-                if self.bad_counter >= self.max_blacklist:
-                    self.bad_counter = 0
-                    return py_trees.common.Status.FAILURE   # <‑‑ tell BT to re‑explore
-                return py_trees.common.Status.RUNNING
-            else:
-                self.bad_counter = 0        # ← reset on success
-                self.blacklist = []     # start fresh
+            #     self.bad_counter += 1
+            #     if self.bad_counter >= self.max_blacklist:
+            #         self.bad_counter = 0
+            #         return py_trees.common.Status.FAILURE   # <‑‑ tell BT to re‑explore
+            #     return py_trees.common.Status.RUNNING
+            # else:
+            #     self.bad_counter = 0        # ← reset on success
+            #     self.blacklist = []     # start fresh
             # =====================================
 
             x_w, y_w = best_pose.x, best_pose.y

@@ -3,6 +3,9 @@ from tqdm import tqdm
 import copy 
 import math
 import rospy
+
+from scripts.MyBehaviours.dubins import Dubins
+
 #from pick_up_objects_task.srv import CheckPath
 
 
@@ -25,7 +28,10 @@ class StateValidityChecker:
         # radius arround the robot used to check occupancy of a given position                 
         self.distance = distance                    
         # if True, unknown space is considered valid
-        self.is_unknown_valid = is_unknown_valid    
+        self.is_unknown_valid = is_unknown_valid   
+        
+        
+
 
         # Set occupancy map, its resolution and origin. 
     def set(self, data, resolution, origin):
@@ -127,6 +133,8 @@ class Conti_Planner:
         self.start = start
         self.nodes = [{'point': np.array(self.start)[:2], 'parent': None, 'cost' : 0}]
         # self.expand_obstacle()
+
+        self.dubins_planner = Dubins(radius=1.0, point_separation=0.1)  # Adjust parameters as needed
     
     def expand_obstacle(self):
         # turtlebot_size = 0.18
@@ -159,15 +167,28 @@ class Conti_Planner:
             q_near = self.nearest_vertex(q_rand)
             
             # Steer towards random point
-            q_new = self.steer(q_near['point'], q_rand)
+            # q_new = self.steer(q_near['point'], q_rand)
+            #################################
+            path_segment = self.steer(q_near['point'], q_rand)
+            if path_segment is None:
+                continue
+            q_new = path_segment[-1]
+            ###############################
+
             
             # Check path validity
-            if self.check_segment(q_new, q_near['point']):
+            # if self.check_segment(q_new, q_near['point']):
+            #############
+            if self.svc.check_path(path_segment):
+            ###############
                 # Find nearby nodes
                 near_nodes = self.find_near_nodes(q_new, max_dist=5)
                 
                 # Initialize cost through nearest node
-                min_cost = q_near['cost'] + np.linalg.norm(q_new - q_near['point'])
+                # min_cost = q_near['cost'] + np.linalg.norm(q_new - q_near['point'])
+                #############
+                min_cost = q_near['cost'] + len(path_segment) * self.dubins_planner.point_separation
+                #############
                 q_new_parent = q_near
                 
                 # Check for cheaper paths through nearby nodes
@@ -283,23 +304,44 @@ class Conti_Planner:
         return nearest   
 
     #Done 3
+    # def steer(self, q_near, q_rand):
+    #     q_near_np = np.array(q_near)
+    #     q_rand_np = np.array(q_rand)
+    #     direction = q_rand_np - q_near_np
+    #     dist = np.linalg.norm(direction)
+
+    #     if dist == 0:
+    #         return q_near_np
+        
+    #     if self.dq > dist:
+    #         return q_rand_np  # Return full random_point if within delta_q range
+        
+    #     step = min(self.dq, dist)
+    #     direction_unit = direction / dist
+
+    #     q_new = q_near_np + direction_unit * step
+    #     return np.array([(q_new[0]), (q_new[1])])
+
     def steer(self, q_near, q_rand):
-        q_near_np = np.array(q_near)
-        q_rand_np = np.array(q_rand)
-        direction = q_rand_np - q_near_np
-        dist = np.linalg.norm(direction)
+        # Extend to 3D pose by estimating heading
+        # psi_near = 0  # TODO: Use real heading if known or estimated
+        ########
+        psi_near = self.estimate_heading(q_near['parent'], q_near['point']) if q_near['parent'] is not None else 0
+        #######
+        psi_rand = np.arctan2(q_rand[1] - q_near[1], q_rand[0] - q_near[0])
 
-        if dist == 0:
-            return q_near_np
-        
-        if self.dq > dist:
-            return q_rand_np  # Return full random_point if within delta_q range
-        
-        step = min(self.dq, dist)
-        direction_unit = direction / dist
+        start_pose = (q_near[0], q_near[1], psi_near)
+        end_pose = (q_rand[0], q_rand[1], psi_rand)
 
-        q_new = q_near_np + direction_unit * step
-        return np.array([(q_new[0]), (q_new[1])])
+        options = self.dubins_planner.all_options(start_pose, end_pose, sort=True)
+        for option in options:
+            if option[0] == float('inf'):
+                continue
+            path_points = self.dubins_planner.generate_points(start_pose, end_pose, option[1], option[2])
+            if len(path_points) > 1:
+                return path_points
+        return None
+
     
     #Done 4
     def reconstruct_path(self, goal_node):
@@ -311,7 +353,10 @@ class Conti_Planner:
             # 
             parent_found = None
             for node in self.nodes:  #
-                if np.array_equal(node['point'], current['parent']):
+                # if np.array_equal(node['point'], current['parent']):
+                #############
+                if np.allclose(node['point'], current['parent'], atol=1e-3):
+                ##############
                     parent_found = node
                     break
                     
@@ -323,6 +368,13 @@ class Conti_Planner:
         
         return path[::-1]  # 
     
+    #######
+    def estimate_heading(self, parent, child):
+        dx = child[0] - parent[0]
+        dy = child[1] - parent[1]
+        return np.arctan2(dy, dx)
+    #######
+
     ####Check###
     def add_new_node(self, new_point, parent_node, new_node_cost):
         parent_point = parent_node['point'] if parent_node and 'point' in parent_node else None
@@ -340,8 +392,21 @@ class Conti_Planner:
         qrand = self.sample_random_point()
         return qrand if self.svc.is_valid(qrand) else self.find_valid_random_point()
 
-    def check_segment(self, q_new, q_near):
-        return self.svc.check_path([q_new, q_near])
+    # def check_segment(self, q_new, q_near):
+    #     return self.svc.check_path([q_new, q_near])
+
+    #############
+    def check_segment(self, q_near, q_new):
+        # psi_near = 0
+        #######
+        psi_near = self.estimate_heading(q_near['parent'], q_near) if q_near is not None else 0
+        ########
+
+        psi_new = np.arctan2(q_new[1] - q_near[1], q_new[0] - q_near[0])
+        path = self.dubins_planner.dubins_path((q_near[0], q_near[1], psi_near),
+                                            (q_new[0], q_new[1], psi_new))
+        return self.svc.check_path(path)
+    ###############
 
     def find_near_nodes(self, new_point, max_dist):
         near = []
