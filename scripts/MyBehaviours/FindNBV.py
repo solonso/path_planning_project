@@ -7,9 +7,9 @@ from nav_msgs.msg import Odometry, OccupancyGrid
 from geometry_msgs.msg import PoseStamped
 from NextBestView import compute_NBV
 from MyBehaviours.turtlebot_online_path_planning_node_conti import OnlinePlanner
+import tf.transformations
 from visualization_msgs.msg import Marker, MarkerArray
 from geometry_msgs.msg import PoseArray, Pose,Point,Quaternion
-
 
 class FindNBV(py_trees.behaviour.Behaviour):
     def __init__(self, name, nb_samples=100):
@@ -67,13 +67,19 @@ class FindNBV(py_trees.behaviour.Behaviour):
             nb_samples=self.nb_samples,          # use the stored value
             occupancy_radius=0.05,#0.2
             max_sample_radius=50.0,#5
-            weights=(0.05, 0.62, 0.33) # w_d, w_f, w_ct weights for distance, field of view, and coverage.
+            weights=(0.05, 0.6, 0.35) # w_d, w_f, w_ct weights for distance, field of view, and coverage.
         )
 
         pose_array_msg = PoseArray()
         pose_array_msg.header.stamp = rospy.Time.now()
         pose_array_msg.header.frame_id = self.map.header.frame_id
-        pose_array_msg.poses = [Pose(position=Point(x=c[0], y=c[1], z=0), orientation=Quaternion(0, 0, 0, 1)) for c in candidates]
+        pose_array_msg.poses = [
+                Pose(
+                    position=Point(x=c[0], y=c[1], z=0),  # c[0], c[1] are x and y positions
+                    orientation=Quaternion(*tf.transformations.quaternion_from_euler(0, 0, c[2]))  # c[2] is the yaw
+                ) 
+                for c in candidates
+                    ]
         self.candidates_pub.publish(pose_array_msg)
 
 
