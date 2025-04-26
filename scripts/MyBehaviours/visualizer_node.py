@@ -20,12 +20,15 @@ class Visualizer:
             m.type = Marker.SPHERE
             m.action = Marker.ADD
             m.pose = pose
-            m.scale.x = m.scale.y = m.scale.z = 0.2
+            m.scale.x = 0.1
+            m.scale.y = 0.1
+            m.scale.z = 0.05
             m.color.r = 0.0
             m.color.g = 1.0
             m.color.b = 0.0
-            m.color.a = 1.0
-            m.lifetime = rospy.Duration(1.0)
+            m.color.a = 0.2
+            m.lifetime = rospy.Duration(5.0)
+            m.frame_locked = False
             markers.markers.append(m)
         self.marker_pub.publish(markers)
         

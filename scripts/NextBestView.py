@@ -319,16 +319,25 @@ def compute_NBV(map_msg: OccupancyGrid,
     if c_arr.max(): c_arr /= c_arr.max()
 
     u = nbv.w_d * d_arr + nbv.w_f * f_arr + nbv.w_ct * c_arr
-    best_candidate   = candidates[np.argmax(u)]
+   
     ####
 
     # scores = [nbv.compute_view_score(c) for c in candidates]
     # best_candidate = candidates[np.argmax(scores)]
-    x_grid, y_grid, theta = best_candidate
-    x_world, y_world = nbv._grid_to_pos((x_grid, y_grid))
+    # x_grid, y_grid, theta = best_candidate
+    # x_world, y_world = nbv._grid_to_pos((x_grid, y_grid))
 
-    print(f"Best NBV → x: {x_world:.2f}, y: {y_world:.2f}, theta: {theta:.2f} rad")
-    return nbv._create_pose(x_world, y_world, theta), candidates
+    # Convert all candidates in grid coordinates to world coordinates
+    for i in range(len(candidates)):
+        x_grid, y_grid, theta = candidates[i]
+        x_world, y_world = nbv._grid_to_pos((x_grid, y_grid))
+        candidates[i] = (x_world, y_world, theta)
+
+    # Get the best candidate
+    best_candidate   = candidates[np.argmax(u)]
+
+    print(f"Best NBV → x: {best_candidate[0]:.2f}, y: {best_candidate[1]:.2f}, theta: {best_candidate[2]:.2f} rad")
+    return nbv._create_pose(best_candidate[0], best_candidate[1], best_candidate[2]), candidates
 
 
 if __name__ == '__main__':

@@ -15,7 +15,7 @@ class BridgeActivationNode:
         # Publisher
         self.pc_pub = rospy.Publisher('/exploration_cloud_in', PointCloud2, queue_size=10)
 
-        rospy.loginfo("BridgeActivationNode initialized.")
+        # rospy.loginfo("BridgeActivationNode initialized.")
         rospy.spin()
 
     def cbk_bridge_pointcloud(self, msg):
@@ -23,10 +23,10 @@ class BridgeActivationNode:
         Callback to relay PointCloud2 data only when bridge is activated.
         """
         if self.activate:
-            rospy.loginfo_once("Bridge is active. Forwarding point cloud.")
+            # rospy.loginfo_once("Bridge is active. Forwarding point cloud.")
             self.pc_pub.publish(msg)
-        else:
-            rospy.loginfo_throttle(5, "Bridge inactive. Skipping point cloud forwarding.")
+        # else:
+        #     rospy.loginfo_throttle(5, "Bridge inactive. Skipping point cloud forwarding.")
 
     def cbk_bridge_activation(self, msg):
         """
