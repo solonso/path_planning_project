@@ -35,7 +35,7 @@ class FindNBV(py_trees.behaviour.Behaviour):
            odom_topic='/turtlebot/odom_ground_truth',
            cmd_vel_topic='/turtlebot/kobuki/commands/velocity',
            dominion=np.array([-10.0, 10.0, -10.0, 10.0]),
-           distance_threshold=1.0
+           robo_radius=0.1
        )
         return True
 
@@ -43,7 +43,7 @@ class FindNBV(py_trees.behaviour.Behaviour):
         # self.bridge_pub.publish(Bool(True))  # Enable pointcloud update to receive map
         rospy.loginfo(f"{self.name}: Waiting for map and odom...")
         # rospy.wait_for_message("/turtlebot/odom_ground_truth", Odometry)
-        rospy.sleep(0.2)
+        # rospy.sleep(0.2)
  
     def update(self):
         # self.bridge_pub.publish(Bool(True))
@@ -59,8 +59,8 @@ class FindNBV(py_trees.behaviour.Behaviour):
             odom_pose=self.current_pose,
             nb_samples=self.nb_samples,          # ← use the stored value
             occupancy_radius=0.2,
-            max_sample_radius=5.0,
-            weights=(0.1, 0.6, 0.3) # w_d, w_f, w_ct weights for distance, field of view, and coverage.
+            max_sample_radius=100.0,
+            weights=(0.0, 0.7, 0.3) # w_d, w_f, w_ct weights for distance, field of view, and coverage.
         )
 
         if pose is not None:
@@ -84,7 +84,7 @@ class FindNBV(py_trees.behaviour.Behaviour):
             probe_ok = self.planner.quick_check(
                 start=self.current_pose[0:2],
                 goal=[best_pose.x, best_pose.y],
-                max_iter=600    # can change to 150
+                max_iter=1200    # can change to 150
             )
 
             #===========================================TO WORK ON

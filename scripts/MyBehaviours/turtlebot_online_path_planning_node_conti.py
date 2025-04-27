@@ -16,13 +16,13 @@ from MyBehaviours.online_planning_conti import StateValidityChecker, compute_pat
 class OnlinePlanner:
 
     # OnlinePlanner Constructor
-    def __init__(self, gridmap_topic, odom_topic, cmd_vel_topic, dominion, distance_threshold):
+    def __init__(self, gridmap_topic, odom_topic, cmd_vel_topic, dominion, robo_radius):
 
         # ATTRIBUTES
         # List of points which define the plan. None if there is no plan
         self.path = []
         # State Validity Checker object                                                 
-        self.svc = StateValidityChecker(distance_threshold)
+        self.svc = StateValidityChecker(distance=robo_radius)
         # Current robot SE2 pose [x, y, yaw], None if unknown            
         self.current_pose = None
         # Goal where the robot has to move, None if it is not set                                                                   
