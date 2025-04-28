@@ -364,7 +364,7 @@ class Conti_Planner:
 
     def sample_random_point(self):
         if np.random.random() < self.p:
-            return (self.goal[0], self.goal[1])
+            return (self.goal[0], self.goal[1], np.random.uniform(-np.pi, np.pi))
         else:
             while True:
                 x = np.random.uniform(self.dominion[0], self.dominion[1])
@@ -389,7 +389,7 @@ def compute_path(start_p, goal_p, state_validity_checker, dominion, max_iteratio
         state_validity_checker=state_validity_checker,
         max_iterations=1500,
         dominion=dominion,
-        dq=0.5,
+        dq=0.1,
         p=0.6
     )
 

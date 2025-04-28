@@ -60,7 +60,7 @@ class FindNBV(py_trees.behaviour.Behaviour):
             nb_samples=self.nb_samples,          # ← use the stored value
             occupancy_radius=0.2,
             max_sample_radius=100.0,
-            weights=(0.0, 0.7, 0.3) # w_d, w_f, w_ct weights for distance, field of view, and coverage.
+            weights=(0.05, 0.65, 0.3) # w_d, w_f, w_ct weights for distance, field of view, and coverage.
         )
 
         if pose is not None:
@@ -81,11 +81,11 @@ class FindNBV(py_trees.behaviour.Behaviour):
             rospy.loginfo(f"Checking NBV goal at: ({best_pose.x:.2f}, {best_pose.y:.2f})")
 
             # use only (x, y) for the probe
-            probe_ok = self.planner.quick_check(
-                start=self.current_pose[0:2],
-                goal=[best_pose.x, best_pose.y],
-                max_iter=1200    # can change to 150
-            )
+            # probe_ok = self.planner.quick_check(
+            #     start=self.current_pose[0:2],
+            #     goal=[best_pose.x, best_pose.y],
+            #     max_iter=150    # can change to 150
+            # )
 
             #===========================================TO WORK ON
             # if not probe_ok:
