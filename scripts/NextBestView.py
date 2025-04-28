@@ -4,6 +4,7 @@ import tf
 from nav_msgs.msg import Odometry, OccupancyGrid
 from geometry_msgs.msg import Point, Pose, PoseStamped, Quaternion
 from std_msgs.msg import Bool
+from visualization_msgs.msg import Marker
 
 class NextBestView:
     def __init__(self, map_msg, odom_pose, nb_samples, occupancy_radius, max_sample_radius, weights, unknown_if_free=False):
@@ -115,6 +116,66 @@ class NextBestView:
 
                     area.append((int(x + i), int(y + j)))
         return area
+    ### Raytracing
+    def _bresenham(self, x0, y0, x1, y1):
+        points = []
+        dx = abs(x1 - x0)
+        dy = abs(y1 - y0)
+        x, y = x0, y0
+        sx = 1 if x0 < x1 else -1
+        sy = 1 if y0 < y1 else -1
+        if dx > dy:
+            err = dx / 2.0
+            while x != x1:
+                points.append((x, y))
+                err -= dy
+                if err < 0:
+                    y += sy
+                    err += dx
+                x += sx
+        else:
+            err = dy / 2.0
+            while y != y1:
+                points.append((x, y))
+                err -= dx
+                if err < 0:
+                    x += sx
+                    err += dy
+                y += sy
+        points.append((x, y))
+        return points
+
+
+    def _raytrace_visible_cells(self, gx:int, gy:int, r_g:int):
+        # visible_cells = set()
+        # for dx in range(-r_g, r_g + 1):
+        #     for dy in range(-r_g, r_g + 1):
+        #         if dx**2 + dy**2 <= r_g**2:
+        #             tx, ty = gx + dx, gy + dy
+        #             line = self._bresenham(gx, gy, tx, ty)
+        #             for x, y in line:
+        #                 if 0 <= x < self.map.info.width and 0 <= y < self.map.info.height:
+        #                     visible_cells.add((x, y))
+        #                     if self.map.data[x, y] == 100:  # wall
+        #                         break
+        #                 else:
+        #                     break
+
+        visible_cells = set()
+        num_rays = 120  # rays to compute
+
+        for angle in np.linspace(0, 2 * np.pi, num_rays, endpoint=False):
+            tx = gx + int(r_g * np.cos(angle))
+            ty = gy + int(r_g * np.sin(angle))
+            line = self._bresenham(gx, gy, tx, ty)
+            for x, y in line:
+                if 0 <= x < self.map.info.width and 0 <= y < self.map.info.height:
+                    visible_cells.add((x, y))
+                    if self.map.data[x, y] == 100:  # muro
+                        break
+                else:
+                    break
+        return visible_cells
     
     #####
     def _is_frontier(self, gx, gy):
@@ -253,8 +314,10 @@ class NextBestView:
     def compute_view_metrics(self, candidate):
         gx, gy, _ = candidate
         r_g   = int(2.0 / self.map.info.resolution)
-        cells = self._create_grid_circle(gx, gy, r_g)
+        # cells = self._create_grid_circle(gx, gy, r_g)
+        cells = self._raytrace_visible_cells(gx, gy, r_g)
 
+        # f_cnt = sum(self._is_frontier(x, y) * (1.0 / (1.0 + np.hypot(x - gx, y - gy))) for x, y in cells) # NOTE: 
         f_cnt = sum(self._is_frontier(x, y) for x, y in cells)
         c_cnt = sum(self._is_contour(x, y)  for x, y in cells)
 
@@ -293,14 +356,17 @@ def compute_NBV(map_msg: OccupancyGrid,
         max_sample_radius (float): Maximum radius for sampling candidates.
         weights (tuple): w_d, w_f, w_ct weights for distance, field of view, and coverage.
     """
-    nbv = NextBestView(map_msg, odom_pose, nb_samples, occupancy_radius, max_sample_radius, weights)
+    nbv = NextBestView(map_msg, odom_pose, 3, occupancy_radius, max_sample_radius, weights) # TODO: nbv = NextBestView(map_msg, odom_pose, nb_samples, occupancy_radius, max_sample_radius, weights)
     candidates = nbv.generate_free_space_candidates()
+    print(f"Generated {len(candidates)} candidates") # TODO: REMOVE
     if not candidates:
         print("No valid candidates found.")
         return None
     
     ###
+    print("Computing view metrics...") # TODO: REMOVE
     metrics = [nbv.compute_view_metrics(c) for c in candidates]
+    print("Done") # TODO: REMOVE
     
     # d_arr, f_arr, c_arr = map(np.array, zip(*metrics))
 
@@ -328,17 +394,52 @@ def compute_NBV(map_msg: OccupancyGrid,
     # x_world, y_world = nbv._grid_to_pos((x_grid, y_grid))
 
     # Convert all candidates in grid coordinates to world coordinates
+    print("Converting candidates to world coordinates...") # TODO: REMOVE
     for i in range(len(candidates)):
         x_grid, y_grid, theta = candidates[i]
         x_world, y_world = nbv._grid_to_pos((x_grid, y_grid))
         candidates[i] = (x_world, y_world, theta)
-
+    print("Done") # TODO: REMOVE
     # Get the best candidate
     best_candidate   = candidates[np.argmax(u)]
 
+    ###### TODO: REMOVE #######################################################
+    visible_marker = Marker()
+    visible_marker.header.frame_id = "world_ned"
+    visible_marker.header.stamp = rospy.Time.now()
+    visible_marker.ns = "visible_area"
+    visible_marker.id = 0
+    visible_marker.type = Marker.CUBE_LIST
+    visible_marker.action = Marker.ADD
+    visible_marker.scale.x = map_msg.info.resolution
+    visible_marker.scale.y = map_msg.info.resolution
+    visible_marker.scale.z = 0.05
+    visible_marker.color.r = 0.0
+    visible_marker.color.g = 1.0
+    visible_marker.color.b = 1.0
+    visible_marker.color.a = 0.6
+
+    # Prendi le celle visibili del best candidate
+    best_grid = nbv._pos_to_grid((best_candidate[0], best_candidate[1]))
+    r_g = int(2.0 / nbv.map.info.resolution)
+    cells = nbv._raytrace_visible_cells(*best_grid, r_g)
+
+    # Aggiungile al marker
+    for gx, gy in cells:
+        wx, wy = nbv._grid_to_pos((gx, gy))
+        p = Point()
+        p.x = wx
+        p.y = wy
+        p.z = 0.05
+        visible_marker.points.append(p)
+
+    # Publisher
+    vis_pub = rospy.Publisher("/visible_area", Marker, queue_size=1)
+    vis_pub.publish(visible_marker)
+    #####################################################################################À
+
     print(f"Best NBV → x: {best_candidate[0]:.2f}, y: {best_candidate[1]:.2f}, theta: {best_candidate[2]:.2f} rad")
     return nbv._create_pose(best_candidate[0], best_candidate[1], best_candidate[2]), candidates
-
 
 if __name__ == '__main__':
     rospy.init_node('next_best_view', anonymous=True)
