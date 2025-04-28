@@ -275,9 +275,9 @@ class NextBestView:
 
 def compute_NBV(map_msg: OccupancyGrid,
                 odom_pose: tuple,
-                nb_samples=100,
+                nb_samples=50,
                 occupancy_radius=0.2,
-                max_sample_radius=5.0,
+                max_sample_radius=50,
                 weights=(0.2, 0.6, 0.2)):   # distance, frontier, contour
 
     """

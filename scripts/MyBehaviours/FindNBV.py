@@ -42,7 +42,7 @@ class FindNBV(py_trees.behaviour.Behaviour):
            odom_topic='/turtlebot/odom_ground_truth',
            cmd_vel_topic='/turtlebot/kobuki/commands/velocity',
            dominion=np.array([-10.0, 10.0, -10.0, 10.0]),
-           distance_threshold=1.0
+           robo_radius=0.1
        )
         return True
 
@@ -50,7 +50,7 @@ class FindNBV(py_trees.behaviour.Behaviour):
         # self.bridge_pub.publish(Bool(True))  # Enable pointcloud update to receive map
         rospy.loginfo(f"{self.name}: Waiting for map and odom...")
         # rospy.wait_for_message("/turtlebot/odom_ground_truth", Odometry)
-        rospy.sleep(0.2)
+        # rospy.sleep(0.2)
  
     def update(self):
         # self.bridge_pub.publish(Bool(True))
@@ -64,10 +64,10 @@ class FindNBV(py_trees.behaviour.Behaviour):
         pose,candidates = compute_NBV(
             map_msg=self.map,
             odom_pose=self.current_pose,
-            nb_samples=self.nb_samples,          # use the stored value
-            occupancy_radius=0.05,#0.2
-            max_sample_radius=50.0,#5
-            weights=(0.05, 0.6, 0.35) # w_d, w_f, w_ct weights for distance, field of view, and coverage.
+            nb_samples=self.nb_samples,          # ← use the stored value
+            occupancy_radius=0.2,
+            max_sample_radius=100.0,
+            weights=(0.05, 0.65, 0.3) # w_d, w_f, w_ct weights for distance, field of view, and coverage.
         )
 
         pose_array_msg = PoseArray()
@@ -98,31 +98,36 @@ class FindNBV(py_trees.behaviour.Behaviour):
                 rospy.logwarn(f"{self.name}: quick‑check skipped, map not ready.")
                 return py_trees.common.Status.RUNNING
             
-            # use only (x, y) for the probe
-            probe_ok = self.planner.quick_check(
-                start=self.current_pose[0:2],
-                goal=[best_pose.x, best_pose.y],
-                max_iter=600    # can change to 150
-            )
+            rospy.loginfo(f"Checking NBV goal at: ({best_pose.x:.2f}, {best_pose.y:.2f})")
 
-            if not probe_ok:
-                rospy.logwarn(f"{self.name}: NBV path not valid, blacklisting.")
-                if not hasattr(self, "blacklist"):
-                    self.blacklist = []
-                self.blacklist.append(best_pose)
+            # use only (x, y) for the probe
+            # probe_ok = self.planner.quick_check(
+            #     start=self.current_pose[0:2],
+            #     goal=[best_pose.x, best_pose.y],
+            #     max_iter=150    # can change to 150
+            # )
+
+            #===========================================TO WORK ON
+            # if not probe_ok:
+            #     rospy.logwarn(f"{self.name}: NBV path not valid, blacklisting.")
+            #     if not hasattr(self, "blacklist"):
+            #         self.blacklist = []
+            #     self.blacklist.append(best_pose)
                 
-                self.bad_counter += 1
-                if self.bad_counter >= self.max_blacklist:
-                    self.bad_counter = 0
-                    return py_trees.common.Status.FAILURE   # <‑‑ tell BT to re‑explore
-                return py_trees.common.Status.RUNNING
-            else:
-                self.bad_counter = 0        # ← reset on success
-                self.blacklist = []     # start fresh
+            #     self.bad_counter += 1
+            #     if self.bad_counter >= self.max_blacklist:
+            #         self.bad_counter = 0
+            #         return py_trees.common.Status.FAILURE   # <‑‑ tell BT to re‑explore
+            #     return py_trees.common.Status.RUNNING
+            # else:
+            #     self.bad_counter = 0        # ← reset on success
+            #     self.blacklist = []     # start fresh
             # =====================================
 
             x_w, y_w = best_pose.x, best_pose.y
-            self.blackboard.set("goals", [[x_w, y_w]])   # one‑goal list
+            yaw = tf.transformations.euler_from_quaternion(
+                [pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w])[2]  # yaw is the 3rd element (roll, pitch, yaw)
+            self.blackboard.set("goals", [[x_w, y_w,yaw]])   # one‑goal list
             pose_msg = PoseStamped()
             pose_msg.header.stamp = rospy.Time.now()
             pose_msg.header.frame_id = self.map.header.frame_id
