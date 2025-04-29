@@ -66,7 +66,7 @@ class FindNBV(py_trees.behaviour.Behaviour):
             odom_pose=self.current_pose,
             nb_samples=self.nb_samples,          # ← use the stored value
             occupancy_radius=0.2,
-            max_sample_radius=100.0,
+            max_sample_radius=10.0,
             weights=(0.05, 0.65, 0.3) # w_d, w_f, w_ct weights for distance, field of view, and coverage.
         )
 

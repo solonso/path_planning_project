@@ -356,7 +356,7 @@ def compute_NBV(map_msg: OccupancyGrid,
         max_sample_radius (float): Maximum radius for sampling candidates.
         weights (tuple): w_d, w_f, w_ct weights for distance, field of view, and coverage.
     """
-    nbv = NextBestView(map_msg, odom_pose, 3, occupancy_radius, max_sample_radius, weights) # TODO: nbv = NextBestView(map_msg, odom_pose, nb_samples, occupancy_radius, max_sample_radius, weights)
+    nbv = NextBestView(map_msg, odom_pose, nb_samples, occupancy_radius, max_sample_radius, weights) # TODO: nbv = NextBestView(map_msg, odom_pose, nb_samples, occupancy_radius, max_sample_radius, weights)
     candidates = nbv.generate_free_space_candidates()
     print(f"Generated {len(candidates)} candidates") # TODO: REMOVE
     if not candidates:

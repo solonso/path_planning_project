@@ -377,14 +377,17 @@ Visualization Manager:
       Unreliable: false
       Value: false
       Visibility:
+        "": true
         CANDIDATES: true
         Depth: true
         Grid: true
         MarkerArray: true
-        OCCUPANCY GRID: true
+        OccupancyGrid: true
         Odometry: true
         PROJECTED MAP: true
         Path: true
+        PointCloud2: true
+        Pose: true
         RPLidar: true
         RobotModel: true
         TF: true
@@ -402,13 +405,16 @@ Visualization Manager:
       Unreliable: false
       Value: false
       Visibility:
+        "": true
         CANDIDATES: true
         Grid: true
         MarkerArray: true
-        OCCUPANCY GRID: true
+        OccupancyGrid: true
         Odometry: true
         PROJECTED MAP: true
         Path: true
+        PointCloud2: true
+        Pose: true
         RGB: true
         RPLidar: true
         RobotModel: true
@@ -528,7 +534,7 @@ Visualization Manager:
       Buffer Length: 1
       Class: rviz/Path
       Color: 0; 2; 255
-      Enabled: true
+      Enabled: false
       Head Diameter: 0.30000001192092896
       Head Length: 0.20000000298023224
       Length: 0.30000001192092896
@@ -547,6 +553,14 @@ Visualization Manager:
       Shaft Length: 0.10000000149011612
       Topic: /turtlebot/rrt_tree
       Unreliable: false
+      Value: false
+    - Class: rviz/Marker
+      Enabled: true
+      Marker Topic: /visible_area
+      Name: Marker
+      Namespaces:
+        {}
+      Queue Size: 100
       Value: true
   Enabled: true
   Global Options:
@@ -576,7 +590,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz/Orbit
-      Distance: 8.526561737060547
+      Distance: 5.965462684631348
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -584,9 +598,9 @@ Visualization Manager:
         Value: false
       Field of View: 0.7853981852531433
       Focal Point:
-        X: 2.338087797164917
-        Y: -0.2980632483959198
-        Z: 1.1297826766967773
+        X: 2.31367564201355
+        Y: 1.2017487287521362
+        Z: 0.7292884588241577
       Focal Shape Fixed Size: false
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: true
