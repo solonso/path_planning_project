@@ -48,6 +48,8 @@
 
 ---
 
+![octomap](https://github.com/user-attachments/assets/3e298e68-2db1-4663-8a6a-0e26d21fe9ef)
+
 ### 1. Depth to PointCloud
 
 - Starts a `nodelet_manager` to manage and group nodelets in a single process.
