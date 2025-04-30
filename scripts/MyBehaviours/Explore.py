@@ -138,18 +138,15 @@ class Explore(py_trees.behaviour.Behaviour):
 
 if __name__ == '__main__':
     rospy.init_node('explore')
-
     # Create behavior instance
     explore = Explore(name="Explore360")
 
     # Run setup
     explore.setup()
-
     # Run one full tick manually
     # explore.tick_once()
-
-    # Optional: run multiple ticks in a loop (only needed if behavior requires ticking)
-    # Uncomment the following if you want to keep ticking it:
+    rospy.sleep(100)
+    # Optional: run multiple ticks in a loop (only needed if behavior requires ticking) 
     while not rospy.is_shutdown():
         explore.tick_once()
         rospy.sleep(15)
