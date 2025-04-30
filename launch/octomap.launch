@@ -14,7 +14,7 @@
         <remap from="~output" to="/filtered_cloud"/>
         <rosparam>
             filter_field_name: z
-            filter_limit_min: -0.5  <!-- Include ground -->
+            filter_limit_min: -1  <!-- Include ground -->
             filter_limit_max: 2.0
             keep_organized: false   <!-- Remove NaNs -->
         </rosparam>
@@ -31,16 +31,16 @@
         <param name="resolution" value="0.03"/>
         <param name="sensor_model/max_range" value="2"/>
         <param name="filter_ground" value="true"/>
-        <param name="ground_filter/distance" value="0.15"/> <!-- More tolerant -->
-        <param name="ground_filter/angle" value="0.15"/>    <!-- More tolerant -->
-        <param name="ground_filter/plane_distance" value="0.16"/>
+        <param name="ground_filter/distance" value="0.2"/> <!-- More tolerant -->
+        <param name="ground_filter/angle" value="0.05"/>    <!-- More tolerant -->
+        <param name="ground_filter/plane_distance" value="0.2"/>
         <param name="pointcloud_min_z" value="-1"/>
         <param name="pointcloud_max_z" value="2"/>
         <param name="latch" value="false"/>
         <param name="tf_buffer" value="2.0"/>
-        <!-- <param name="occupancy_min" value="0.12"/> 
-        <param name="occupancy_max" value="0.97"/>  -->
-        <param name="occupancy_thres" value="0.75"/> <!-- Threshold to consider a cell as occupied (log-odds of 0.5 = prob 0.5) -->
+        <param name="occupancy_min" value="0.12"/> 
+        <param name="occupancy_max" value="0.97"/>   
+        <param name="occupancy_thres" value="0.9"/> <!-- Threshold to consider a cell as occupied (log-odds of 0.5 = prob 0.5) -->
 
     </node>
 </launch>

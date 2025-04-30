@@ -196,9 +196,9 @@ class Conti_Planner:
         # - Visualize segments with higher density if possible.
 
     def add_new_node(self, new_point, parent_node, new_node_cost, segment=None):
-        if segment is not None:
-            if not self.check_segment(segment):
-                return None
+        # if segment is not None:
+        #     if not self.check_segment(segment):
+        #         return None
 
         parent_point = parent_node['point'] if parent_node else None
         new_node = {
@@ -388,7 +388,7 @@ def compute_path(start_p, goal_p, state_validity_checker, dominion, max_iteratio
         start=start_p,
         goal=goal_p,
         state_validity_checker=state_validity_checker,
-        max_iterations=1500,
+        max_iterations=800,
         dominion=dominion,
         dq=0.1,
         p=0.6

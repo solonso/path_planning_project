@@ -49,34 +49,82 @@ class Explore(py_trees.behaviour.Behaviour):
         Called each time the behavior is entered.
         """
         rospy.loginfo(f"{self.name}: Initialising rotation behavior.")
-            
+    
     def update(self):
         """
         Called periodically while the behavior is running.
+        Performs segmented 360° rotation, publishing a scan every 72°.
         """
         cmd = Twist()
-        cmd.angular.z = -0.5
-
+        cmd.angular.z = -0.5  # Negative for clockwise rotation
         angular_speed = abs(cmd.angular.z)
-        rotation_time = 2 * np.pi / angular_speed  # time for 360°
-        # self.bridge_pub.publish(True)  # Activate the point cloud bridge
-        rospy.loginfo(f"{self.name}: Activated point cloud bridge.")
-        start_time = rospy.Time.now()
-        rospy.loginfo(f"{self.name}: Starting rotation for {rotation_time:.2f} seconds.")
-        self.scanning =True
-        
-        while (rospy.Time.now() - start_time).to_sec() < rotation_time:
-            self.cmd_pub.publish(cmd)
-            self.rate.sleep()
-        self.projected_scan.publish(self.last_projected_scan)
+        angle_step = 2 * np.pi / 5  # 72 degrees in radians
+        step_duration = angle_step / angular_speed
+
+        rospy.loginfo(f"{self.name}: Starting segmented 360° rotation with 5 scans.")
+        self.scanning = True
+        # self.bridge_pub.publish(True)  # Uncomment if using point cloud bridge
+
+        for i in range(5):
+            rospy.loginfo(f"{self.name}: Rotating to segment {i+1}/5.")
+            start_time = rospy.Time.now()
+
+            # Rotate for step_duration
+            while not rospy.is_shutdown() and (rospy.Time.now() - start_time).to_sec() < step_duration:
+                self.cmd_pub.publish(cmd)
+                self.rate.sleep()
+
+            # Stop briefly before publishing scan
+            stop_cmd = Twist()
+            self.cmd_pub.publish(stop_cmd)
+            rospy.sleep(0.5)
+
+            # Publish scan
+            if self.last_projected_scan is not None:
+                self.projected_scan.publish(self.last_projected_scan)
+                rospy.loginfo(f"{self.name}: Published projected scan for segment {i+1}/5.")
+            else:
+                rospy.logwarn(f"{self.name}: No projected scan available for segment {i+1}/5.")
 
         self.scanning = False
-        rospy.loginfo(f"{self.name}: Deactivated point cloud bridge.")
-        # self.bridge_pub.publish(False)  # Deactivate the point cloud bridge
+        rospy.set_param("/scan_mode", False)
+        # self.bridge_pub.publish(False)  # Uncomment if using point cloud bridge
+
+        # Final stop
         cmd.angular.z = 0
         self.cmd_pub.publish(cmd)
-        rospy.loginfo(f"{self.name}: Rotation completed.")
+        rospy.sleep(0.5)
+
+        rospy.loginfo(f"{self.name}: Segmented rotation completed.")
         return py_trees.common.Status.SUCCESS
+            
+    # def update(self):
+    #     """
+    #     Called periodically while the behavior is running.
+    #     """
+    #     cmd = Twist()
+    #     cmd.angular.z = -0.5
+
+    #     angular_speed = abs(cmd.angular.z)
+    #     rotation_time = 2 * np.pi / angular_speed  # time for 360°
+    #     # self.bridge_pub.publish(True)  # Activate the point cloud bridge
+    #     rospy.loginfo(f"{self.name}: Activated point cloud bridge.")
+    #     start_time = rospy.Time.now()
+    #     rospy.loginfo(f"{self.name}: Starting rotation for {rotation_time:.2f} seconds.")
+    #     self.scanning =True
+        
+    #     while (rospy.Time.now() - start_time).to_sec() < rotation_time:
+    #         self.cmd_pub.publish(cmd)
+    #         self.rate.sleep()
+    #     self.projected_scan.publish(self.last_projected_scan)
+
+    #     self.scanning = False
+    #     rospy.loginfo(f"{self.name}: Deactivated point cloud bridge.")
+    #     # self.bridge_pub.publish(False)  # Deactivate the point cloud bridge
+    #     cmd.angular.z = 0
+    #     self.cmd_pub.publish(cmd)
+    #     rospy.loginfo(f"{self.name}: Rotation completed.")
+    #     return py_trees.common.Status.SUCCESS
 
     def terminate(self, new_status):
         """

@@ -22,7 +22,7 @@ class OnlinePlanner:
         # List of points which define the plan. None if there is no plan
         self.path = []
         # State Validity Checker object                                                 
-        self.svc = StateValidityChecker(distance=robo_radius)
+        self.svc = StateValidityChecker(distance=robo_radius,is_unknown_valid=True)
         # Current robot SE2 pose [x, y, yaw], None if unknown            
         self.current_pose = None
         # Goal where the robot has to move, None if it is not set                                                                   
@@ -112,6 +112,8 @@ class OnlinePlanner:
         # TODO: plan a path from self.current_pose to self.goal
         current =self.current_pose[0:2]# self.svc.__position_to_map__(np.array([self.current_pose[0],self.current_pose[1]]))
         computed_path= compute_path(start_p=current, goal_p=self.goal, state_validity_checker=self.svc, dominion=self.dominion, max_iterations=1000)#(start_p=current, goal_p=self.goal,smooth_path=True,state_validity_checker=self.svc, max_iterations=3000)
+        if computed_path:
+            self.svc.is_unknown_valid = False
         # self.path = computed_path# [self.svc.__map_to_position__(p) for p in computed_path]
         self.path = [p[:2] for p in computed_path]  # force 2D points
 
