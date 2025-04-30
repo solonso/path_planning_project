@@ -2,7 +2,7 @@ import rospy
 import py_trees
 import tf
 import numpy as np
-
+from sensor_msgs.msg import PointCloud2
 from geometry_msgs.msg import Twist
 from nav_msgs.msg import Path, Odometry
 
@@ -15,7 +15,8 @@ class FollowPath(py_trees.behaviour.Behaviour):
         )
         self.timer = None
         self.path_received = False
-
+        
+        
     def initialise(self):
         try:
             rospy.loginfo("[FollowPlannedPath] Waiting for path...")
@@ -65,6 +66,12 @@ class Controller:
 
         self.cmd_pub = rospy.Publisher(cmd_vel_topic, Twist, queue_size=1)
         rospy.Subscriber(odom_topic, Odometry, self.odom_callback)
+        
+        self.exploration_cloud_pub = rospy.Publisher('/exploration_cloud_in', PointCloud2, queue_size=1)
+        rospy.Subscriber("/filtered_cloud", PointCloud2, self.cloud_cb, queue_size=1)
+        self.scanning = False
+        self.latest_cloud_msg = None
+        self.waypoint_counter = 0
 
     def odom_callback(self, odom):
         _, _, yaw = tf.transformations.euler_from_quaternion([
@@ -89,16 +96,36 @@ class Controller:
         if abs(heading_error) < 0.1:
             v = Kv * np.linalg.norm(goal - current[:2])
         return v, -w
+    
+    def take_pcl_cbk(self):
+        self.scanning =True
+        rospy.sleep(0.2)
+        self.stitch_cb()
+        self.scanning =False
 
+    def cloud_cb(self, msg):
+        if self.scanning:
+            self.latest_cloud_msg = msg
+
+    def stitch_cb(self):
+        if self.scanning  and self.latest_cloud_msg is not None:
+            rospy.loginfo("Explorer: Stitching and publishing point cloud to OctoMap.")
+            self.exploration_cloud_pub.publish(self.latest_cloud_msg) 
+     
     def update(self):
         if self.current_pose is None or len(self.path) == 0:
-            return
-
+            return 
         next_wp = self.path[0]
         dist = np.linalg.norm(next_wp - self.current_pose[:2])
 
         if dist < self.distance_threshold:
             self.path.pop(0)
+            self.waypoint_counter += 1
+
+            if self.waypoint_counter % 6 == 0:
+                self.send_command(0.0, 0.0)
+                self.take_pcl_cbk() 
+
             if len(self.path) == 0:
                 self.goal_reached = True
                 self.send_command(0.0, 0.0)
@@ -106,6 +133,7 @@ class Controller:
 
         v, w = self.move_to_point(self.current_pose, next_wp)
         self.send_command(v, w)
+        
 
     def send_command(self, v, w):
         cmd = Twist()
