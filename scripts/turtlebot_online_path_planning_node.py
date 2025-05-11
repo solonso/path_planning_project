@@ -6,14 +6,13 @@ import tf
 from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
 from visualization_msgs.msg import Marker
-from geometry_msgs.msg import Point
-from std_msgs.msg import ColorRGBA 
 from nav_msgs.msg import OccupancyGrid
 from geometry_msgs.msg import PoseStamped 
-from MyBehaviours.online_planning_conti import StateValidityChecker, compute_path
+from planners.StateValidityChecker import StateValidityChecker
+from planners.online_planning_conti import compute_path
  
 
-class OnlinePlanner:
+class OnlinePlannerNode:
 
     # OnlinePlanner Constructor
     def __init__(self, gridmap_topic, odom_topic, cmd_vel_topic, dominion, robo_radius):
@@ -245,7 +244,7 @@ class OnlinePlanner:
 # MAIN FUNCTION
 if __name__ == '__main__':
     rospy.init_node('turtlebot_online_path_planning_node')   
-    node = OnlinePlanner('/projected_map', '/turtlebot/odom_ground_truth', '/turtlebot/kobuki/commands/velocity', np.array([-10.0, 10.0, -10.0, 10.0]), 0.2)
+    node = OnlinePlannerNode('/projected_map', '/turtlebot/odom_ground_truth', '/turtlebot/kobuki/commands/velocity', np.array([-10.0, 10.0, -10.0, 10.0]), 0.2)
     # Run forever
     rospy.spin()
 

@@ -1,17 +1,11 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 
 import rospy
 import rospkg
 import py_trees
 import time
 import py_trees.blackboard as bb
-from MyBehaviours.Explore import Explore
-from MyBehaviours.FindNBV import FindNBV
-from MyBehaviours.PlanPath import PlanPath
-from MyBehaviours.FollowPath import FollowPath
-
-# from pick_up_objects_task.srv import CheckPath, CheckPathResponse
-# from mybehaviors.svc_service_node import CheckPathService
+from behaviors import Explore, FindNBV, PlanPath, FollowPath
 
 class RetryUntilSuccess(py_trees.decorators.Decorator):
     def __init__(self, child, name="RetryUntilSuccess"):
@@ -38,17 +32,14 @@ if __name__ == "__main__":
 
     # Set up the blackboard
     blackboard = bb.Client(name="blackboard")
-    #blackboard.register_key("goals", access=py_trees.common.Access.WRITE)
     blackboard.register_key("goals", access=py_trees.common.Access.WRITE)
-    # blackboard.set("goals",  [[2, 0.7],[3,1]])
     blackboard.set("goals", [])
 
 
     # Create pick behaviors.
-    # init_map = Explore("Scan")
     scan = Explore("Scan")
-    find_nbv = FindNBV("FindNBV") #  ← new node
-    plan = PlanPath("PlanPath", blackboard) # name changed to PlanPath from PlanPick
+    find_nbv = FindNBV("FindNBV")
+    plan = PlanPath("PlanPath", blackboard)
     follow = FollowPath("FollowPath")
 
     # create a decorator to retry until success.
@@ -60,14 +51,8 @@ if __name__ == "__main__":
             num_success=20,
             child=explore)
 
-    # done_when_empty = py_trees.decorators.FailureIsSuccess(
-    #         name="LoopDone",
-    #         child=keep_running)
-
     root = py_trees.composites.Sequence("Root", memory=True)
     root.add_children([repeat_explore]) #
-
-    # root.add_children([explore,plan,follow])
 
     # Create and setup the behavior tree.
     behavior_tree = py_trees.trees.BehaviourTree(root=root)

@@ -1,9 +1,6 @@
 #!/usr/bin/env python
-
-# check_path_service_node.py
 import rospy
 from hands_on_planning_project.srv import CheckPath, CheckPathResponse
-from geometry_msgs.msg import Point
 
 class CheckPathService:
     def __init__(self, planner):

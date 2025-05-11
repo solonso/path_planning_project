@@ -2,7 +2,7 @@ import rospy
 import numpy as np
 import tf
 from nav_msgs.msg import Odometry, OccupancyGrid
-from geometry_msgs.msg import Point, Pose, PoseStamped, Quaternion
+from geometry_msgs.msg import Point, Pose, Quaternion
 from std_msgs.msg import Bool
 from visualization_msgs.msg import Marker
 

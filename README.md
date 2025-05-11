@@ -33,3 +33,10 @@ Integrated into behavior tree exploration and then selection of the best view po
 **NOTE:**: also in this case the octomap server is activated to store the map and then disable it.
 
 ## Part 3 - Compute Path & Follow Path behavior
+
+
+## Package architecture
+
+    scripts: executable programs
+    src: modules needed to execute scripts
+    

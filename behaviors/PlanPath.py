@@ -1,18 +1,11 @@
+#!/usr/bin/env python
 import rospy
 import tf
-import math 
 import numpy as np
-from geometry_msgs.msg import Pose,PoseStamped
-from nav_msgs.msg import Path
 import py_trees
-from nav_msgs.msg import Odometry
-# from online_planning_conti import compute_path
-# from online_planning_conti import StateValidityChecker
-from MyBehaviours.turtlebot_online_path_planning_node_conti import OnlinePlanner
-import math
-import tf
-from tf.transformations import quaternion_from_euler, unit_vector
 from geometry_msgs.msg import PoseStamped
+from nav_msgs.msg import Path, Odometry
+from scripts.turtlebot_online_path_planning_node import OnlinePlannerNode
 
 # Behavior for planning path
 class PlanPath(py_trees.behaviour.Behaviour):
@@ -135,7 +128,7 @@ class Planner:
         self.blackboard=blackboard
         self.waypoints=[] 
         self.current_pos = None 
-        self.online_planner = OnlinePlanner(gridmap_topic='/projected_scan',odom_topic='/turtlebot/odom_ground_truth', cmd_vel_topic='/turtlebot/kobuki/commands/velocity', dominion=np.array([-10.0, 10.0, -10.0, 10.0]), robo_radius=0.1)
+        self.online_planner = OnlinePlannerNode(gridmap_topic='/projected_scan',odom_topic='/turtlebot/odom_ground_truth', cmd_vel_topic='/turtlebot/kobuki/commands/velocity', dominion=np.array([-10.0, 10.0, -10.0, 10.0]), robo_radius=0.1)
         self.odom_sub = rospy.Subscriber('/turtlebot/odom_ground_truth', Odometry, self.odom_callback)
         # self.move_goal_sub = rospy.Subscriber("/move_base_simple/goal", PoseStamped, self.get_goal) 
         

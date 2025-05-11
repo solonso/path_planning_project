@@ -1,15 +1,45 @@
 #!/usr/bin/env python
 import rospy
 import tf
-from geometry_msgs.msg import PoseArray,PoseStamped
+from geometry_msgs.msg import PoseArray,PoseStamped, Point
 from visualization_msgs.msg import Marker, MarkerArray
+from nav_msgs.msg import Odometry
 
 class Visualizer:
     def __init__(self):
-        self.marker_pub = rospy.Publisher("/nbv_candidates", MarkerArray, queue_size=100)
-        self.nbv_goal_pub = rospy.Publisher("/nbv_goal_pose", MarkerArray, queue_size=100)
+        self.robot_position = None
+        self.marker_pub = rospy.Publisher("/visualizer/nbv_candidates", MarkerArray, queue_size=100)
+        self.nbv_goal_pub = rospy.Publisher("/visualizer/nbv_goal_pose", MarkerArray, queue_size=100)
+        self.pure_pursuit_goal_pub = rospy.Publisher("/visualizer/pure_pursuit_goal", MarkerArray, queue_size=100)
         rospy.Subscriber("/nbv_candidates_data", PoseArray, self.cbk_candidates)
         rospy.Subscriber("/nbv_selected_pose", PoseStamped, self.cbk_selected_pose)
+        rospy.Subscriber("/pure_pursuit/lookahead_point", Point, self.cbk_pure_pursuit_goal)
+        rospy.Subscriber("/turtlebot/kobuki/odom_ground_truth", Odometry, self.cbk_odom)
+
+    def cbk_odom(self, msg):
+        self.robot_position = msg.pose.pose.position
+
+    def cbk_pure_pursuit_goal(self, msg):
+        if self.robot_position is None:
+            return
+
+        marker = Marker()
+        marker.header.frame_id = "world_ned"
+        marker.header.stamp = rospy.Time.now()
+        marker.ns = "pure_pursuit_line"
+        marker.id = 0
+        marker.type = Marker.LINE_STRIP
+        marker.action = Marker.ADD
+        marker.scale.x = 0.03 # Line width
+        marker.color.r = 0.0
+        marker.color.g = 1.0
+        marker.color.b = 0.0
+        marker.color.a = 1.0
+        marker.points.append(self.robot_position)
+        marker.points.append(msg)
+
+        marker.lifetime = rospy.Duration(0.3)
+        self.pure_pursuit_goal_pub.publish(MarkerArray(markers=[marker]))
 
     def cbk_candidates(self, msg):
         markers = MarkerArray()
