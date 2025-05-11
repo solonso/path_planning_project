@@ -6,6 +6,7 @@ import py_trees
 import time
 import py_trees.blackboard as bb
 from behaviors import Explore, FindNBV, PlanPath, FollowPath
+from planners import CheckPathService
 
 class RetryUntilSuccess(py_trees.decorators.Decorator):
     def __init__(self, child, name="RetryUntilSuccess"):
@@ -41,6 +42,8 @@ if __name__ == "__main__":
     find_nbv = FindNBV("FindNBV")
     plan = PlanPath("PlanPath", blackboard)
     follow = FollowPath("FollowPath")
+
+    check_path_service = CheckPathService(plan.planner)
 
     # create a decorator to retry until success.
     explore = py_trees.composites.Sequence("Explore", memory=True)

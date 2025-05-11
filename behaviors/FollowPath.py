@@ -6,6 +6,8 @@ import numpy as np
 from nav_msgs.msg import Path
 from controllers.PurePursuitController import PurePursuitController
 from controllers.PidController import PidController
+from hands_on_planning_project.srv import CheckPath, CheckPathResponse
+from hands_on_planning_project.msg import PathPoint
 
 class FollowPath(py_trees.behaviour.Behaviour):
     def __init__(self, name="FollowPlannedPath"):
@@ -23,8 +25,15 @@ class FollowPath(py_trees.behaviour.Behaviour):
             rospy.loginfo("[FollowPlannedPath] Waiting for path...")
             msg = rospy.wait_for_message("/turtlebot/planned_path", Path, timeout=5.0)
             self.controller.path = [np.array([p.pose.position.x, p.pose.position.y]) for p in msg.poses]
+
+            # 🔸🔸 QUI VERIFICA IL PATH 🔸🔸
+            if not self.check_path_validity_client(self.controller.path):
+                rospy.logwarn("[FollowPlannedPath] Received path is invalid.")
+                self.path_received = False
+                return
+
             self.path_received = True
-            rospy.loginfo("[FollowPlannedPath] Path received with {} waypoints.".format(len(self.controller.path)))
+            rospy.loginfo("[FollowPlannedPath] Path received and valid with {} waypoints.".format(len(self.controller.path)))
             self.timer = rospy.Timer(rospy.Duration(0.1), self.controller_callback)
         except Exception as e:
             rospy.logerr(f"[FollowPlannedPath] Failed to receive path: {e}")
@@ -36,11 +45,16 @@ class FollowPath(py_trees.behaviour.Behaviour):
     def update(self):
         if not self.path_received:
             return py_trees.common.Status.FAILURE
+        if not self.check_path_validity_client(self.controller.path):
+            rospy.logwarn("[FollowPlannedPath] Path became invalid during execution.")
+            self.cleanup()
+            return py_trees.common.Status.FAILURE
         if self.controller.goal_reached:
             rospy.loginfo("[FollowPlannedPath] Goal reached.")
             self.cleanup()
             return py_trees.common.Status.SUCCESS
         return py_trees.common.Status.RUNNING
+
 
     def terminate(self, new_status):
         self.cleanup()
@@ -51,3 +65,14 @@ class FollowPath(py_trees.behaviour.Behaviour):
         self.controller.send_command(0.0, 0.0)
         self.controller.goal_reached = False
         self.controller.path = []
+
+    def check_path_validity_client(self,path):
+        rospy.wait_for_service('/check_path_service') # wait until the service is available
+        try:
+            check_path_validity = rospy.ServiceProxy('/check_path_service', CheckPath) #create proxy
+            path_msg = [PathPoint(x=float(p[0]), y=float(p[1]), z=0.0) for p in path]
+            response = check_path_validity(path_msg)
+            
+            return response.is_valid
+        except rospy.ServiceException as e:
+            rospy.logerr("Service call failed: %s", e)
