@@ -2,7 +2,7 @@
 import rospy
 import numpy as np
 import tf
-from geometry_msgs.msg import Twist, Point
+from geometry_msgs.msg import Twist, PointStamped
 from nav_msgs.msg import Odometry
 from sensor_msgs.msg import PointCloud2
 
@@ -23,7 +23,8 @@ class PurePursuitController:
         self.scanning = False
         self.latest_cloud_msg = None
         self.waypoint_counter = 0
-        self.lookahead_pub = rospy.Publisher('/pure_pursuit/lookahead_point', Point, queue_size=1)
+        self.lookahead_pub = rospy.Publisher('/pure_pursuit/lookahead_point', PointStamped, queue_size=1)
+
 
     def odom_callback(self, odom):
         _, _, yaw = tf.transformations.euler_from_quaternion([
@@ -89,10 +90,12 @@ class PurePursuitController:
         goal = self.compute_pure_pursuit(x, y, theta)
         goal = self.compute_pure_pursuit(x, y, theta)
 
-        lookahead_msg = Point()
-        lookahead_msg.x = goal[0]
-        lookahead_msg.y = goal[1]
-        lookahead_msg.z = 0.0
+        lookahead_msg = PointStamped()
+        lookahead_msg.header.stamp = rospy.Time.now()
+        lookahead_msg.header.frame_id = "odom"  # oppure "odom", in base al tuo TF
+        lookahead_msg.point.x = goal[0]
+        lookahead_msg.point.y = goal[1]
+        lookahead_msg.point.z = 0.0
         self.lookahead_pub.publish(lookahead_msg)
 
         dx = goal[0] - x
