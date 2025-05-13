@@ -4,7 +4,7 @@ import tf
 from tqdm import tqdm
 from geometry_msgs.msg import PoseStamped
 from nav_msgs.msg import Path
-from hands_on_planning_project.srv import CheckPath
+# from hands_on_planning_project.srv import CheckPath
 from planners.dubins import Dubins
 
 def wrap_angle(angle):
