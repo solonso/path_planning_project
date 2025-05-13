@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+# #!/usr/bin/env python3
 # import numpy as np
 # import matplotlib.pyplot as plt
 
@@ -79,5 +79,44 @@
 
 # from hands_on_planning_project.planners.online_planning_conti import OnlinePlanning
 
-from planners.online_planning_conti import Conti_Planner
-planner = Conti_Planner
+# from planners.online_planning_conti import Conti_Planner
+# planner = Conti_Planner
+
+#!/usr/bin/env python
+import rospy
+from nav_msgs.msg import Path
+from geometry_msgs.msg import PoseStamped
+from math import sin
+
+def publish_test_path():
+    rospy.init_node("test_path_publisher")
+    path_pub = rospy.Publisher("/planned_path", Path, queue_size=1)
+
+    rate = rospy.Rate(1)  # 1 Hz
+    frame_id = "world_ned"  # Assicurati che corrisponda a tf frame usato in RViz
+
+    while not rospy.is_shutdown():
+        path = Path()
+        path.header.stamp = rospy.Time.now()
+        path.header.frame_id = frame_id
+
+        # Esempio: una curva a S
+        for i in range(50):
+            pose = PoseStamped()
+            pose.header.stamp = rospy.Time.now()
+            pose.header.frame_id = frame_id
+            pose.pose.position.x = i * 0.1
+            pose.pose.position.y = 0.5 * sin(i * 0.1)
+            pose.pose.position.z = 0.0
+            pose.pose.orientation.w = 1.0  # no rotation
+            path.poses.append(pose)
+
+        path_pub.publish(path)
+        rate.sleep()
+
+if __name__ == "__main__":
+    try:
+        publish_test_path()
+    except rospy.ROSInterruptException:
+        pass
+

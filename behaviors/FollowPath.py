@@ -4,7 +4,7 @@ import py_trees
 import tf
 import numpy as np
 from nav_msgs.msg import Path
-from controllers.PurePursuitController import PurePursuitController
+from controllers.PurePursuitController import PurePursuitNode
 from controllers.PidController import PidController
 from hands_on_planning_project.srv import CheckPath, CheckPathResponse
 from hands_on_planning_project.msg import PathPoint
@@ -12,7 +12,7 @@ from hands_on_planning_project.msg import PathPoint
 class FollowPath(py_trees.behaviour.Behaviour):
     def __init__(self, name="FollowPlannedPath"):
         super(FollowPath, self).__init__(name)
-        self.controller = PurePursuitController(
+        self.controller = PidController(
             odom_topic="/turtlebot/odom_ground_truth",
             cmd_vel_topic="/turtlebot/kobuki/commands/velocity"
         )
