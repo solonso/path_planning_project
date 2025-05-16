@@ -4,19 +4,19 @@
 
     <!-- Delay Octomap by 5 seconds -->
     <node pkg="hands_on_planning_project" type="delayed_launcher.py" name="delayed_octomap" output="screen">
-        <param name="delay" value="5"/>
+        <param name="delay" value="3"/>
         <param name="command" value="roslaunch hands_on_planning_project octomap.launch"/>
     </node>
 
     <!-- Delay Visualizer by 10 seconds -->
     <node pkg="hands_on_planning_project" type="delayed_launcher.py" name="delayed_visualizer" output="screen">
-        <param name="delay" value="10"/>
+        <param name="delay" value="3"/>
         <param name="command" value="rosrun hands_on_planning_project visualizer_node.py"/>
     </node>
 
     <!-- Delay Explore Tree by 12 seconds -->
     <node pkg="hands_on_planning_project" type="delayed_launcher.py" name="delayed_explore_tree" output="screen">
-        <param name="delay" value="12"/>
+        <param name="delay" value="3"/>
         <param name="command" value="rosrun hands_on_planning_project explore_tree_node.py"/>
     </node>
 </launch>

@@ -54,6 +54,10 @@ class FindNBV(py_trees.behaviour.Behaviour):
         # self.bridge_pub.publish(Bool(True))
         # rospy.sleep(2)
         # rospy.wait_for_message("/projected_map", OccupancyGrid)
+        if rospy.is_shutdown():
+            rospy.logwarn(f"{self.name}: ROS is shutting down.")
+            return py_trees.common.Status.FAILURE
+
         if self.map is None or self.current_pose is None:
             rospy.logwarn(f"{self.name}: Map or pose not ready.")
             return py_trees.common.Status.RUNNING

@@ -1,24 +1,65 @@
+
 <launch>
-    <!-- Depth to PointCloud -->
-    <node pkg="nodelet" type="nodelet" name="nodelet_manager" args="manager"/>
-    <node pkg="nodelet" type="nodelet" name="nodelet1"
+  <node pkg="nodelet" type="nodelet" name="nodelet_manager" args="manager" />
+    <node pkg="topic_tools" type="throttle" name="throttle_camera_info" args="messages /turtlebot/kobuki/realsense/depth/camera_info 30" />
+    <remap from="/camera/depth/camera_info" to="/throttle_camera_info"/>
+
+  <node pkg="nodelet" type="nodelet" name="nodelet1"
         args="load depth_image_proc/point_cloud_xyz nodelet_manager">
-        <remap from="camera_info" to="/turtlebot/kobuki/realsense/depth/camera_info"/>
-        <remap from="image_rect" to="/turtlebot/kobuki/realsense/depth/image_depth"/>
-        <remap from="points" to="point_cloud"/>
-    </node>
+    <remap from="/camera/depth/camera_info" to="/throttle_camera_info"/>
+    <remap from="image_rect" to="/turtlebot/kobuki/realsense/depth/image_rect_raw"/>
+    <remap from="points" to="/camera/depth/points"/>
+    <param name="approximate_sync" value="true" />
+    <param name="queue_size" value="10"/>
+  </node>
 
-    <!-- Passthrough Filter (Include Ground) -->
     <node pkg="nodelet" type="nodelet" name="passthrough" args="load pcl/PassThrough nodelet_manager" output="screen">
-        <remap from="~input" to="/point_cloud"/>
-        <remap from="~output" to="/filtered_cloud"/>
-        <rosparam>
-            filter_field_name: y
-            filter_limit_min: -0.015 <!-- Iresolution 0.002 -> 1 row -->
-            filter_limit_max: -0.008
-            keep_organized: false   <!-- Remove NaNs -->
-        </rosparam>
+    <remap from="~input" to="/camera/depth/points"/>
+    <remap from="~output" to="/filtered_cloud"/>
+    <param name="approximate_sync" value="true" />
+    <param name="filter_nan" value="true"/>
+    <rosparam>
+        filter_field_name: y
+        filter_limit_min: -0.05 
+        filter_limit_max: 0.05
+        keep_organized: false  
+
+    </rosparam>
+</node>
+
+  <node pkg="hands_on_planning_project" type="pc_activation_bridge_node.py" name="pc_activation_bridge_node" output="screen" />
+
+     <!-- OctoMap Server -->
+    <node pkg="octomap_server" type="octomap_server_node" name="octomap">
+        <remap from="/cloud_in" to="/exploration_cloud_in"/>     
+        <param name="frame_id" value="odom"/>
+        <param name="base_frame_id" value="realsense_depth_optical_frame"/>
+        <param name="resolution" value="0.05"/>
+        <param name="sensor_model/max_range" value="2"/>
+        <param name="publish_free_space" value="true"/>
+        <param name="filter_ground" value="false"/>
+        <param name="ground_filter/distance" value="0.2"/> <!-- More tolerant -->
+        <param name="ground_filter/angle" value="0.37853"/>    <!-- More tolerant -->
+        <param name="ground_filter/plane_distance" value="0.2"/>
+        <!-- <param name="pointcloud_min_z" value="-0.25"/>
+        <param name="pointcloud_max_z" value="0.25"/> -->
+        <param name="latch" value="false"/>
+        <param name="tf_buffer" value="2.0"/>
+        <param name="occupancy_min" value="0.12"/> 
+        <param name="occupancy_max" value="0.97"/>   
+        <param name="occupancy_thres" value="0.9"/>
+
     </node>
 
+    <node pkg="hands_on_planning_project" type="delayed_launcher.py" name="delayed_visualizer" output="screen">
+        <param name="delay" value="10"/>
+        <param name="command" value="rosrun hands_on_planning_project visualizer_node.py"/>
+    </node>
+
+        <!-- Delay Explore Tree by 12 seconds -->
+    <node pkg="hands_on_planning_project" type="delayed_launcher.py" name="delayed_explore_tree" output="screen">
+        <param name="delay" value="12"/>
+        <param name="command" value="rosrun hands_on_planning_project explore_tree_node.py"/>
+    </node>
 
 </launch>
