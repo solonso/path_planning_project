@@ -71,6 +71,10 @@ if __name__ == "__main__":
         while not rospy.is_shutdown():
             behavior_tree.tick()
             if behavior_tree.root.status == py_trees.common.Status.SUCCESS:
+                rospy.loginfo("Behavior tree succeeded. Exiting.")
+                break
+            elif behavior_tree.root.status == py_trees.common.Status.FAILURE:
+                rospy.logwarn("Behavior tree failed. Exiting.")
                 break
             time.sleep(0.5)
     except KeyboardInterrupt:

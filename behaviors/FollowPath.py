@@ -83,7 +83,7 @@ import py_trees
 import tf
 import numpy as np
 from nav_msgs.msg import Path
-from controllers.PurePursuitController import PurePursuitNode
+from controllers.PurePursuitController import PurePursuitController
 from controllers.PidController import PidController
 
 class FollowPath(py_trees.behaviour.Behaviour):

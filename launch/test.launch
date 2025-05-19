@@ -7,18 +7,40 @@
         <remap from="image_rect" to="/turtlebot/kobuki/realsense/depth/image_depth"/>
         <remap from="points" to="point_cloud"/>
     </node>
+    <!-- <rosparam file="$(find hands_on_planning_project)/config/pc_config.yaml" command="load" ns="cloud_filter_node" />
 
-    <!-- Passthrough Filter (Include Ground) -->
+    <node pkg="hands_on_planning_project" type="cloud_filter_node" name="cloud_filter_node" output="screen" /> -->
+
     <node pkg="nodelet" type="nodelet" name="passthrough" args="load pcl/PassThrough nodelet_manager" output="screen">
         <remap from="~input" to="/point_cloud"/>
         <remap from="~output" to="/filtered_cloud"/>
         <rosparam>
             filter_field_name: y
-            filter_limit_min: -0.015 <!-- Iresolution 0.002 -> 1 row -->
-            filter_limit_max: -0.008
-            keep_organized: false   <!-- Remove NaNs -->
+            filter_limit_min: -5 
+            filter_limit_max: 0.05
+            keep_organized: true   
         </rosparam>
     </node>
 
+    <!-- OctoMap Server -->
+    <node pkg="octomap_server" type="octomap_server_node" name="octomap">
+        <remap from="/cloud_in" to="/filtered_cloud"/>    
+        <param name="frame_id" value="odom"/>
+        <param name="filter_ground" value="true"/>
+        <param name="resolution" value="0.03"/>
+        <param name="insert_free_space" value="true"/>
+        <param name="sensor_model/max_range" value="2.0"/>  
+        <param name="filter_ground" value="false"/>
+        <param name="ground_filter/distance" value="0.2"/>
+        <param name="ground_filter/angle" value="0.05"/>  
+        <param name="ground_filter/plane_distance" value="0.2"/>
+        <param name="pointcloud_min_z" value="-1"/>
+        <param name="pointcloud_max_z" value="2"/>
+        <param name="latch" value="false"/>
+        <param name="tf_buffer" value="2.0"/>
+        <param name="occupancy_min" value="0.12"/> 
+        <param name="occupancy_max" value="0.97"/>   
+        <param name="occupancy_thres" value="0.9"/> 
 
+    </node>
 </launch>

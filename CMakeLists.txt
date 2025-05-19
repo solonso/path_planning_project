@@ -43,6 +43,8 @@ find_package(catkin REQUIRED COMPONENTS
   cv_bridge
   geometry_msgs  # for service messages
   message_generation  # for service messages
+  roscpp
+  pcl_ros
 )
 
 ################## Service Generation #######################
@@ -84,3 +86,6 @@ install(DIRECTORY
   launch
   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}
 )
+
+add_executable(cloud_filter_node utils/cloud_filter_node.cpp)
+target_link_libraries(cloud_filter_node ${catkin_LIBRARIES})

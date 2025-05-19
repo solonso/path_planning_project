@@ -20,8 +20,8 @@ class StateValidityChecker:
         max_x, max_y = self.map.shape
         radius_cells = max(1, int(self.distance / self.resolution))
 
-        for i in range(-radius_cells, radius_cells + 1):
-            for j in range(-radius_cells, radius_cells + 1):
+        for i in range(-radius_cells + 1 , radius_cells + 1):
+            for j in range(-radius_cells + 1, radius_cells + 1):
                 if i**2 + j**2 > radius_cells**2:
                     continue
                 x = coord_robo_pos[0] + i

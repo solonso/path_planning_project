@@ -5,7 +5,7 @@
     <arg name="scenario_description" value="$(find hands_on_planning_project)/scenarios/turtlebot_planning.scn"/>
     <arg name="simulation_rate" default="100.0"/>
     <arg name="graphics_resolution" default="1200 800"/>
-    <arg name="graphics_quality" default="high"/>
+    <arg name="graphics_quality" default="low"/>
 
     <!-- Static transform -->
     <node name="tf_world2ned" pkg="tf2_ros" type="static_transform_publisher"
@@ -24,10 +24,10 @@
     <!-- Namespace with robot name -->
     <group ns="$(arg robot_name)">
         <!-- Run Simulator -->
-        <!-- <node name="stonefish_simulator" pkg="stonefish_ros" type="parsed_simulator"
+        <node name="stonefish_simulator" pkg="stonefish_ros" type="parsed_simulator"
             args="$(arg simulation_data) $(arg scenario_description) $(arg simulation_rate) $(arg graphics_resolution) $(arg graphics_quality)">
             <param name="robot_name" value="$(arg robot_name)"/>
-        </node> -->
+        </node>
         
 
         <!-- Load robot description -->
