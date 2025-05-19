@@ -45,6 +45,9 @@ find_package(catkin REQUIRED COMPONENTS
   message_generation  # for service messages
   roscpp
   pcl_ros
+  image_transport
+  compressed_depth_image_transport
+  message_filters
 )
 
 ################## Service Generation #######################
@@ -89,3 +92,6 @@ install(DIRECTORY
 
 add_executable(cloud_filter_node utils/cloud_filter_node.cpp)
 target_link_libraries(cloud_filter_node ${catkin_LIBRARIES})
+
+add_executable(conversion_pc_node utils/conversion_pc_node.cpp)
+target_link_libraries(conversion_pc_node ${catkin_LIBRARIES})
