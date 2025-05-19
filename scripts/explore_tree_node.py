@@ -76,6 +76,9 @@ if __name__ == "__main__":
             elif behavior_tree.root.status == py_trees.common.Status.FAILURE:
                 rospy.logwarn("Behavior tree failed. Exiting.")
                 break
+            elif behavior_tree.root.status == py_trees.common.Status.FAILURE:
+                rospy.logwarn("Behavior tree failed. Exiting.")
+                break
             time.sleep(0.5)
     except KeyboardInterrupt:
         pass

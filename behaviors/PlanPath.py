@@ -23,7 +23,7 @@ class PlanPath(py_trees.behaviour.Behaviour):
         ####
         self.failed_goal     = None   # last goal that failed
         self.failed_attempts = 0
-        self.max_attempts    = 3      # k – tweak as you like
+        self.max_attempts    = 5      # k – tweak as you like
         ####
 
         
@@ -84,7 +84,7 @@ class PlanPath(py_trees.behaviour.Behaviour):
                 return py_trees.common.Status.SUCCESS
             else:
                 self.logger.debug("  {}: Path not found".format(self.name))
-                return py_trees.common.Status.FAILURE
+                return py_trees.common.Status.RUNNING
         except Exception as e:
             # self.logger.debug("  {}: Error, path not computed".format(self.name))
             # return py_trees.common.Status.FAILURE
