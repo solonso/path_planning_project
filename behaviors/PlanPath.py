@@ -23,7 +23,7 @@ class PlanPath(py_trees.behaviour.Behaviour):
         ####
         self.failed_goal     = None   # last goal that failed
         self.failed_attempts = 0
-        self.max_attempts    = 5      # k – tweak as you like
+        self.max_attempts    = 3      # k – tweak as you like
         ####
 
         
@@ -84,7 +84,7 @@ class PlanPath(py_trees.behaviour.Behaviour):
                 return py_trees.common.Status.SUCCESS
             else:
                 self.logger.debug("  {}: Path not found".format(self.name))
-                return py_trees.common.Status.RUNNING
+                return py_trees.common.Status.FAILURE
         except Exception as e:
             # self.logger.debug("  {}: Error, path not computed".format(self.name))
             # return py_trees.common.Status.FAILURE
@@ -128,7 +128,7 @@ class Planner:
         self.blackboard=blackboard
         self.waypoints=[] 
         self.current_pos = None 
-        self.online_planner = OnlinePlannerNode(gridmap_topic='/projected_scan',odom_topic='/turtlebot/odom_ground_truth', cmd_vel_topic='/turtlebot/kobuki/commands/velocity', dominion=np.array([-10.0, 10.0, -10.0, 10.0]), robo_radius=0.1)
+        self.online_planner = OnlinePlannerNode(gridmap_topic='/projected_map',odom_topic='/turtlebot/odom_ground_truth', cmd_vel_topic='/turtlebot/kobuki/commands/velocity', dominion=np.array([-10.0, 10.0, -10.0, 10.0]), robo_radius=0.1)
         self.odom_sub = rospy.Subscriber('/turtlebot/odom_ground_truth', Odometry, self.odom_callback)
         # self.move_goal_sub = rospy.Subscriber("/move_base_simple/goal", PoseStamped, self.get_goal) 
         
