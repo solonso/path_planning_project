@@ -321,7 +321,7 @@ def compute_path(start_p, goal_p, state_validity_checker, dominion, max_iteratio
         max_iterations=800,
         dominion=dominion,
         dq=0.1,
-        p=0.6
+        p=0.3
     )
 
     raw_path = planner.compute_path(goal_p)

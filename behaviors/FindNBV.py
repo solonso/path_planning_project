@@ -40,7 +40,7 @@ class FindNBV(py_trees.behaviour.Behaviour):
            odom_topic='/turtlebot/odom_ground_truth',
            cmd_vel_topic='/turtlebot/kobuki/commands/velocity',
            dominion=np.array([-10.0, 10.0, -10.0, 10.0]),
-           robo_radius=0.1
+           robo_radius=0.2
        )
         return True
 
