@@ -27,7 +27,7 @@ class Explore(py_trees.behaviour.Behaviour):
         self.projected_scan =  rospy.Publisher('/projected_scan', OccupancyGrid, queue_size=1)
         self.last_projected_scan = None
 
-        self.odom_sub = rospy.Subscriber('/turtlebot/odom_ground_truth', Odometry, self._cb_odom, queue_size=1)
+        self.odom_sub = rospy.Subscriber('/turtlebot/kobuki/odom', Odometry, self._cb_odom, queue_size=1)
         self.current_pose = None
 
     def setup(self):
@@ -87,7 +87,7 @@ class Explore(py_trees.behaviour.Behaviour):
             self.scanning = True
 
         cmd = Twist()
-        cmd.angular.z = 0.3  # Rotate counter-clockwise
+        cmd.angular.z = 0.4 # Rotate counter-clockwise
         self.cmd_pub.publish(cmd)
 
         current_yaw = self.current_pose[2]
@@ -103,7 +103,7 @@ class Explore(py_trees.behaviour.Behaviour):
             return py_trees.common.Status.SUCCESS
 
         # Timeout safety
-        if (rospy.Time.now() - self.start_time).to_sec() > 30:
+        if (rospy.Time.now() - self.start_time).to_sec() > 60:
             rospy.logerr(f"{self.name}: Timeout during rotation.")
             self.cmd_pub.publish(Twist())
             self.scanning = False

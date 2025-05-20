@@ -79,6 +79,7 @@ include_directories(
 # Install Python scripts
 catkin_install_python(PROGRAMS
   scripts/explore_tree_node.py
+  sensors/pointcloud_node.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 

@@ -124,12 +124,12 @@ class Planner:
     def __init__(self,blackboard):
         # initialize planner params
         self.path=Path()
-        self.path.header.frame_id="world_ned"
+        self.path.header.frame_id="odom"
         self.blackboard=blackboard
         self.waypoints=[] 
         self.current_pos = None 
-        self.online_planner = OnlinePlannerNode(gridmap_topic='/projected_map',odom_topic='/turtlebot/odom_ground_truth', cmd_vel_topic='/turtlebot/kobuki/commands/velocity', dominion=np.array([-10.0, 10.0, -10.0, 10.0]), robo_radius=0.1)
-        self.odom_sub = rospy.Subscriber('/turtlebot/odom_ground_truth', Odometry, self.odom_callback)
+        self.online_planner = OnlinePlannerNode(gridmap_topic='/projected_map',odom_topic='/turtlebot/kobuki/odom', cmd_vel_topic='/turtlebot/kobuki/commands/velocity', dominion=np.array([-10.0, 10.0, -10.0, 10.0]), robo_radius=0.1)
+        self.odom_sub = rospy.Subscriber('/turtlebot/kobuki/odom', Odometry, self.odom_callback)
         # self.move_goal_sub = rospy.Subscriber("/move_base_simple/goal", PoseStamped, self.get_goal) 
         
     def odom_callback(self, data: Odometry):
@@ -173,7 +173,7 @@ class Planner:
 
         for wp in self.waypoints:
             poseS = PoseStamped()
-            poseS.header.frame_id="world_ned"
+            poseS.header.frame_id="odom"
             poseS.pose.position.x = wp[0]
             poseS.pose.position.y = wp[1]
             poseS.pose.orientation.w  = 1

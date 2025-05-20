@@ -5,11 +5,11 @@
 
     <node pkg="nodelet" type="nodelet" name="nodelet1"
             args="load depth_image_proc/point_cloud_xyz nodelet_manager">
-        <remap from="/camera/depth/camera_info" to="/throttle_camera_info"/>
-        <remap from="image_rect" to="/turtlebot/kobuki/realsense/depth/image_depth"/>
+        <remap from="/camera/depth/camera_info" to="/modified_camera_info"/>
+        <remap from="image_rect" to="/turtlebot/kobuki/realsense/depth/image_rect_raw"/>
         <remap from="points" to="/point_cloud"/>
         <param name="approximate_sync" value="true" />
-        <param name="queue_size" value="10"/>
+        <param name="queue_size" value="100"/>
     </node>
 
     <node pkg="hands_on_planning_project" type="cloud_filter_node" name="cloud_filter_node" output="screen">

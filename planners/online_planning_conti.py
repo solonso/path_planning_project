@@ -140,7 +140,7 @@ class Conti_Planner:
         self.nodes.append(new_node)
 
         self.tree_path = Path()
-        self.tree_path.header.frame_id = "world_ned"
+        self.tree_path.header.frame_id = "odom"
         self.tree_path.header.stamp = rospy.Time.now()
 
         for node in self.nodes:

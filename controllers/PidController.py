@@ -41,11 +41,28 @@ class PidController:
         heading_error = angle_to_goal - current[2]
         heading_error = np.arctan2(np.sin(heading_error), np.cos(heading_error))
 
+        # w = Kw * heading_error
+        # v = 0.0
+        # if abs(heading_error) < 0.1:
+        #     v = Kv * np.linalg.norm(goal - current[:2])
+        # return v, -w
+
+        distance = np.linalg.norm(goal - current[:2])
+        v = Kv * distance
         w = Kw * heading_error
-        v = 0.0
-        if abs(heading_error) < 0.1:
-            v = Kv * np.linalg.norm(goal - current[:2])
+
+        # Smooth forward motion suppression when not aligned
+        v *= np.exp(-3 * abs(heading_error))
+
+        # Dynamic saturation scaling
+        max_v = 0.3
+        max_w = 0.4
+        scale = max(1.0, abs(v)/max_v, abs(w)/max_w)
+        v /= scale
+        w /= scale
+
         return v, -w
+
     
     def take_pcl_cbk(self):
         self.scanning =True
@@ -82,11 +99,17 @@ class PidController:
                 return
 
         v, w = self.move_to_point(self.current_pose, next_wp)
-        self.send_command(v, w)
+        self.send_command(v, -w)
         
+
+    # def send_command(self, v, w):
+    #     cmd = Twist()
+    #     cmd.linear.x = np.clip(v, -0.3, 0.3)
+    #     cmd.angular.z = np.clip(w, -0.4, 0.4)
+    #     self.cmd_pub.publish(cmd)
 
     def send_command(self, v, w):
         cmd = Twist()
-        cmd.linear.x = np.clip(v, -0.2, 0.2)
-        cmd.angular.z = np.clip(w, -0.5, 0.5)
+        cmd.linear.x = v
+        cmd.angular.z = w
         self.cmd_pub.publish(cmd)

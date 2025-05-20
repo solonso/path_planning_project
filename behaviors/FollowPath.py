@@ -90,7 +90,7 @@ class FollowPath(py_trees.behaviour.Behaviour):
     def __init__(self, name="FollowPlannedPath"):
         super(FollowPath, self).__init__(name)
         self.controller = PidController(
-            odom_topic="/turtlebot/odom_ground_truth",
+            odom_topic="/turtlebot/kobuki/odom",
             cmd_vel_topic="/turtlebot/kobuki/commands/velocity"
         )
         self.timer = None
