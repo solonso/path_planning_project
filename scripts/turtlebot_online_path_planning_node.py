@@ -6,13 +6,14 @@ import tf
 from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
 from visualization_msgs.msg import Marker
+from geometry_msgs.msg import Point
+from std_msgs.msg import ColorRGBA 
 from nav_msgs.msg import OccupancyGrid
 from geometry_msgs.msg import PoseStamped 
-from planners.StateValidityChecker import StateValidityChecker
-from planners.online_planning_conti import compute_path
+from planners.online_planning_conti import StateValidityChecker, compute_path
  
 
-class OnlinePlannerNode:
+class OnlinePlanner:
 
     # OnlinePlanner Constructor
     def __init__(self, gridmap_topic, odom_topic, cmd_vel_topic, dominion, robo_radius):
@@ -117,18 +118,19 @@ class OnlinePlannerNode:
         self.path = [p[:2] for p in computed_path]  # force 2D points
 
         # TODO: If planning fails, consider increasing the planning time, retry the planning a few times, etc.
-        if len(self.path) == 0:
-            print("Planning failed. Retrying...")
-            # Retry planning
-            self.path = compute_path(start_p=current, goal_p=self.goal, state_validity_checker=self.svc, dominion=self.dominion, max_iterations=1000)#(self.current_pose[0:2], self.goal, self.svc.map, self.svc, max_iterations=2000)
-            if len(self.path) == 0:
-                print("Planning failed. Retrying...")
-                # Retry planning
-                computed_path= compute_path(start_p=current, goal_p=self.goal, state_validity_checker=self.svc, dominion=self.dominion, max_iterations=1000)#compute_path(self.current_pose[0:2], self.goal, self.svc.map, self.svc, max_iterations=3000)
-                # self.path = computed_path#[self.svc.__map_to_position__(p) for p in computed_path]
-                self.path = [p[:2] for p in computed_path]  # force 2D points
+        # if len(self.path) == 0:
+            # print("Planning failed. Retrying...")
+            # # Retry planning
+            # self.path = compute_path(start_p=current, goal_p=self.goal, state_validity_checker=self.svc, dominion=self.dominion, max_iterations=1000)#(self.current_pose[0:2], self.goal, self.svc.map, self.svc, max_iterations=2000)
+            # if len(self.path) == 0:
+            #     print("Planning failed. Retrying...")
+            #     # Retry planning
+            #     computed_path= compute_path(start_p=current, goal_p=self.goal, state_validity_checker=self.svc, dominion=self.dominion, max_iterations=1000)#compute_path(self.current_pose[0:2], self.goal, self.svc.map, self.svc, max_iterations=3000)
+            #     # self.path = computed_path#[self.svc.__map_to_position__(p) for p in computed_path]
+            #     self.path = [p[:2] for p in computed_path]  # force 2D points
         if len(self.path) == 0:
             print("Path not found!")
+            return []
         else:
             print("Path found")
             # Return path to sequenser
@@ -244,7 +246,6 @@ class OnlinePlannerNode:
 # MAIN FUNCTION
 if __name__ == '__main__':
     rospy.init_node('turtlebot_online_path_planning_node')   
-    node = OnlinePlannerNode('/projected_map', '/turtlebot/odom_ground_truth', '/turtlebot/kobuki/commands/velocity', np.array([-10.0, 10.0, -10.0, 10.0]), 0.2)
+    node = OnlinePlanner('/projected_map', '/turtlebot/odom_ground_truth', '/turtlebot/kobuki/commands/velocity', np.array([-10.0, 10.0, -10.0, 10.0]), 0.2)
     # Run forever
     rospy.spin()
-

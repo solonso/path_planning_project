@@ -37,25 +37,32 @@ if __name__ == "__main__":
     blackboard.set("goals", [])
 
 
-    # Create pick behaviors.
     scan = Explore("Scan")
     find_nbv = FindNBV("FindNBV")
     plan = PlanPath("PlanPath", blackboard)
     follow = FollowPath("FollowPath")
 
-    check_path_service = CheckPathService(plan.planner)
+    # Sequence of FindNBV -> PlanPath
+    nbv_and_plan = py_trees.composites.Sequence("FindNBV+PlanPath", memory=True)
+    nbv_and_plan.add_children([find_nbv, plan])
 
-    # create a decorator to retry until success.
+    # Retry until PlanPath succeeds
+    retry_nbv_and_plan = RetryUntilSuccess(nbv_and_plan, name="RetryUntilPlanSuccess")
+
+    # Full explore sequence: Scan -> Retry(FindNBV+PlanPath) -> FollowPath
     explore = py_trees.composites.Sequence("Explore", memory=True)
-    explore.add_children([scan,find_nbv, plan, follow])
+    explore.add_children([scan, retry_nbv_and_plan, follow])
 
+    # Optionally repeat whole explore loop
     repeat_explore = py_trees.decorators.Repeat(
-            name="Loop",
-            num_success=20,
-            child=explore)
+        name="Loop",
+        num_success=20,
+        child=explore
+    )
 
+    # Root
     root = py_trees.composites.Sequence("Root", memory=True)
-    root.add_children([repeat_explore]) #
+    root.add_child(repeat_explore)
 
     # Create and setup the behavior tree.
     behavior_tree = py_trees.trees.BehaviourTree(root=root)
