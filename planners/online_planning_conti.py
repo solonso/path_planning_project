@@ -80,7 +80,7 @@ class StateValidityChecker:
         return (x, y)
 
 class Conti_Planner:
-    def __init__(self, start, goal, state_validity_checker, max_iterations=10000, dominion=[-10, 10, -10, 10], dq=1.5, p=0.4):
+    def __init__(self, start, goal,goal_proximity, state_validity_checker, max_iterations=10000, dominion=[-10, 10, -10, 10], dq=1.5, p=0.4):
         self.svc = state_validity_checker
         self.max_iter = max_iterations
         self.dominion = dominion
@@ -98,8 +98,8 @@ class Conti_Planner:
             start = list(start)
 
         self.goal = goal
+        self.goal_proximity= goal_proximity
         self.start = start
-
         self.nodes = [{
             'point': np.array(self.start),
             'parent': None,
@@ -156,7 +156,7 @@ class Conti_Planner:
                 continue
 
             # Check if goal is reached (within a threshold)
-            if np.linalg.norm(new_node['point'][:2] - q_goal[:2]) <= self.dq:
+            if np.linalg.norm(new_node['point'][:2] - q_goal[:2]) <= self.goal_proximity:
                 goal_q, goal_segment = self.steer(new_node['point'], q_goal)
                 if goal_q is None or goal_segment is None:
                     continue
@@ -180,7 +180,6 @@ class Conti_Planner:
                 if self.svc.check_path([p[:2] for p in total_path]):
                     return total_path
 
-        print("Failed to find a valid path.")
         return []
 
         # Note: 
@@ -387,15 +386,15 @@ def compute_path(start_p, goal_p, state_validity_checker, dominion, max_iteratio
     planner = Conti_Planner(
         start=start_p,
         goal=goal_p,
+        goal_proximity=0.3,
         state_validity_checker=state_validity_checker,
-        max_iterations=800,
+        max_iterations=300,
         dominion=dominion,
-        dq=0.1,
-        p=0.6
+        dq=0.2,
+        p=0.2
     )
 
     raw_path = planner.compute_path(goal_p)
-    if len(raw_path)>0:
-        if state_validity_checker.check_path([p[:2] for p in raw_path]):
-            return raw_path
+    if state_validity_checker.check_path([p[:2] for p in raw_path]):
+        return raw_path
     return []
