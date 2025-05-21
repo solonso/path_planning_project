@@ -99,7 +99,7 @@ class PidController:
                 return
 
         v, w = self.move_to_point(self.current_pose, next_wp)
-        self.send_command(v, -w)
+        self.send_command(v, w)
         
 
     # def send_command(self, v, w):

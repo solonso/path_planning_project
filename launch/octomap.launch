@@ -16,7 +16,7 @@
         <rosparam file="$(find hands_on_planning_project)/config/pc_config.yaml" command="load" />
     </node>
     <node pkg="octomap_server" type="octomap_server_node" name="octomap">
-        <remap from="/cloud_in" to="/filtered_cloud"/>    
+        <remap from="/cloud_in" to="/exploration_cloud_in"/>    
         <param name="frame_id" value="odom"/>
         <param name="filter_ground" value="true"/>
         <param name="resolution" value="0.03"/>
