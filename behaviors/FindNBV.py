@@ -6,7 +6,7 @@ import tf
 from nav_msgs.msg import Odometry, OccupancyGrid
 from geometry_msgs.msg import PoseStamped
 from planners.NextBestView import compute_NBV
-from scripts.turtlebot_online_path_planning_node import OnlinePlannerNode
+from scripts.turtlebot_online_path_planning_node import OnlinePlanner
 from geometry_msgs.msg import PoseArray, Pose,Point,Quaternion
 
 class FindNBV(py_trees.behaviour.Behaviour):
@@ -35,12 +35,12 @@ class FindNBV(py_trees.behaviour.Behaviour):
         self.odom_sub = rospy.Subscriber("//turtlebot/kobuki/odom", Odometry, self._cbk_odom)
          
         # one shared online–RRT instance
-        self.planner = OnlinePlannerNode(
+        self.planner = OnlinePlanner(
            gridmap_topic='/projected_map',
            odom_topic='/turtlebot/kobuki/odom',
            cmd_vel_topic='/turtlebot/kobuki/commands/velocity',
            dominion=np.array([-10.0, 10.0, -10.0, 10.0]),
-           robo_radius=0.1
+           robo_radius=0.22
        )
         return True
 

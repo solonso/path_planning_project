@@ -10,10 +10,21 @@ Explore [label="Ⓜ Explore", shape=box, style=filled, fillcolor=orange, fontsiz
 Loop -> Explore;
 Scan [label=Scan, shape=ellipse, style=filled, fillcolor=gray, fontsize=9, fontcolor=black];
 Explore -> Scan;
+<<<<<<< HEAD
 FindNBV [label=FindNBV, shape=ellipse, style=filled, fillcolor=gray, fontsize=9, fontcolor=black];
 Explore -> FindNBV;
 PlanPath [label=PlanPath, shape=ellipse, style=filled, fillcolor=gray, fontsize=9, fontcolor=black];
 Explore -> PlanPath;
+=======
+RetryUntilPlanSuccess [label=RetryUntilPlanSuccess, shape=ellipse, style=filled, fillcolor=ghostwhite, fontsize=9, fontcolor=black];
+Explore -> RetryUntilPlanSuccess;
+"FindNBV+PlanPath" [label="Ⓜ FindNBV+PlanPath", shape=box, style=filled, fillcolor=orange, fontsize=9, fontcolor=black];
+RetryUntilPlanSuccess -> "FindNBV+PlanPath";
+FindNBV [label=FindNBV, shape=ellipse, style=filled, fillcolor=gray, fontsize=9, fontcolor=black];
+"FindNBV+PlanPath" -> FindNBV;
+PlanPath [label=PlanPath, shape=ellipse, style=filled, fillcolor=gray, fontsize=9, fontcolor=black];
+"FindNBV+PlanPath" -> PlanPath;
+>>>>>>> 10144f04f6c973a6b498babfd06b8dcedb726e96
 FollowPath [label=FollowPath, shape=ellipse, style=filled, fillcolor=gray, fontsize=9, fontcolor=black];
 Explore -> FollowPath;
 }
