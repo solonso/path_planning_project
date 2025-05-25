@@ -18,8 +18,8 @@
     </node>
 
     <!-- Delay Explore Tree by 12 seconds -->
-    <node pkg="hands_on_planning_project" type="delayed_launcher.py" name="delayed_explore_tree" output="screen">
+    <!-- <node pkg="hands_on_planning_project" type="delayed_launcher.py" name="delayed_explore_tree" output="screen">
         <param name="delay" value="5"/>
         <param name="command" value="rosrun hands_on_planning_project explore_tree_node.py"/>
-    </node>
+    </node> -->
 </launch>
