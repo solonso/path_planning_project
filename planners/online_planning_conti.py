@@ -6,6 +6,8 @@ from tqdm import tqdm
 from geometry_msgs.msg import PoseStamped
 from nav_msgs.msg import Path 
 from planners.dubins import Dubins
+from visualization_msgs.msg import Marker,MarkerArray
+from geometry_msgs.msg import Point 
 
 def wrap_angle(angle):
     return (angle + (2.0 * np.pi * np.floor((np.pi - angle) / (2.0 * np.pi))))
@@ -88,8 +90,8 @@ class Conti_Planner:
         self.p = p
 
         self.pathPub = rospy.Publisher("/turtlebot/planning_path", Path, queue_size=1, latch=True)
-        self.treePub = rospy.Publisher("/turtlebot/rrt_tree", Path, queue_size=1, latch=True)
-
+        self.treePub = rospy.Publisher("/turtlebot/rrt_tree", MarkerArray, queue_size=1, latch=True)
+        self.tree_markers = MarkerArray()
         self.dubins = Dubins(radius=0.2, point_separation=0.05)
 
         if len(start) == 2:
@@ -194,11 +196,49 @@ class Conti_Planner:
         # - Improve `check_segment` to check intermediate points properly.
         # - Visualize segments with higher density if possible.
 
-    def add_new_node(self, new_point, parent_node, new_node_cost, segment=None):
-        # if segment is not None:
-        #     if not self.check_segment(segment):
-        #         return None
+    # def add_new_node(self, new_point, parent_node, new_node_cost, segment=None):
+    #     # if segment is not None:
+    #     #     if not self.check_segment(segment):
+    #     #         return None
 
+    #     parent_point = parent_node['point'] if parent_node else None
+    #     new_node = {
+    #         'point': new_point,
+    #         'parent': parent_point,
+    #         'cost': new_node_cost,
+    #         'segment': segment
+    #     }
+    #     self.nodes.append(new_node)
+
+    #     self.tree_path = Path()
+    #     self.tree_path.header.frame_id = "world_ned"
+    #     self.tree_path.header.stamp = rospy.Time.now()
+
+    #     for node in self.nodes:
+    #         if node['parent'] is None:
+    #             continue
+    #         parent_node = next((n for n in self.nodes if np.array_equal(n['point'], node['parent'])), None)
+    #         if parent_node is None:
+    #             continue
+    #         if 'segment' not in node or node['segment'] is None:
+    #             continue
+    #         for pt in node['segment']:
+    #             pose = PoseStamped()
+    #             pose.header.frame_id = "map"
+    #             pose.header.stamp = rospy.Time.now()
+    #             pose.pose.position.x = pt[0]
+    #             pose.pose.position.y = pt[1]
+    #             pose.pose.position.z = 0.0
+    #             quat = tf.transformations.quaternion_from_euler(0, 0, pt[2])
+    #             pose.pose.orientation.x = quat[0]
+    #             pose.pose.orientation.y = quat[1]
+    #             pose.pose.orientation.z = quat[2]
+    #             pose.pose.orientation.w = quat[3]
+    #             self.tree_path.poses.append(pose)
+
+    #     self.treePub.publish(self.tree_path)
+    #     return new_node
+    def add_new_node(self, new_point, parent_node, new_node_cost, segment=None):
         parent_point = parent_node['point'] if parent_node else None
         new_node = {
             'point': new_point,
@@ -208,34 +248,36 @@ class Conti_Planner:
         }
         self.nodes.append(new_node)
 
-        self.tree_path = Path()
-        self.tree_path.header.frame_id = "world_ned"
-        self.tree_path.header.stamp = rospy.Time.now()
+        if segment is not None and parent_point is not None:
+            start_pt = segment[0]
+            end_pt = segment[-1]
 
-        for node in self.nodes:
-            if node['parent'] is None:
-                continue
-            parent_node = next((n for n in self.nodes if np.array_equal(n['point'], node['parent'])), None)
-            if parent_node is None:
-                continue
-            if 'segment' not in node or node['segment'] is None:
-                continue
-            for pt in node['segment']:
-                pose = PoseStamped()
-                pose.header.frame_id = "map"
-                pose.header.stamp = rospy.Time.now()
-                pose.pose.position.x = pt[0]
-                pose.pose.position.y = pt[1]
-                pose.pose.position.z = 0.0
-                quat = tf.transformations.quaternion_from_euler(0, 0, pt[2])
-                pose.pose.orientation.x = quat[0]
-                pose.pose.orientation.y = quat[1]
-                pose.pose.orientation.z = quat[2]
-                pose.pose.orientation.w = quat[3]
-                self.tree_path.poses.append(pose)
+            marker = Marker()
+            marker.header.frame_id = "odom"
+            marker.header.stamp = rospy.Time.now()
+            marker.ns = "rrt_tree"
+            marker.id = len(self.tree_markers.markers)
+            marker.type = Marker.LINE_LIST
+            marker.action = Marker.ADD
+            marker.pose.orientation.w = 1.0
+            marker.scale.x = 0.02
 
-        self.treePub.publish(self.tree_path)
+            marker.color.r = 0.1
+            marker.color.g = 0.6
+            marker.color.b = 1.0
+            marker.color.a = 1.0
+
+            p_start = Point(x=start_pt[0], y=start_pt[1], z=0.0)
+            p_end = Point(x=end_pt[0], y=end_pt[1], z=0.0)
+            marker.points.append(p_start)
+            marker.points.append(p_end)
+
+            self.tree_markers.markers.append(marker)
+            self.treePub.publish(self.tree_markers)
+
         return new_node
+
+
 
     def reconstruct_path(self, goal_node):
         full_path = []
@@ -378,6 +420,7 @@ class Conti_Planner:
         if a is None or b is None:
             return False
         return np.linalg.norm(np.array(a[:2]) - np.array(b[:2])) <= tol
+ 
 
 def compute_path(start_p, goal_p, state_validity_checker, dominion, max_iterations=1000):
     if not state_validity_checker.is_valid(start_p):
@@ -388,12 +431,11 @@ def compute_path(start_p, goal_p, state_validity_checker, dominion, max_iteratio
         goal=goal_p,
         goal_proximity=0.3,
         state_validity_checker=state_validity_checker,
-        max_iterations=300,
+        max_iterations=1000,
         dominion=dominion,
         dq=0.2,
-        p=0.2
-    )
-
+        p=0.5
+    ) 
     raw_path = planner.compute_path(goal_p)
     if state_validity_checker.check_path([p[:2] for p in raw_path]):
         return raw_path

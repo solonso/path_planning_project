@@ -51,7 +51,10 @@ if __name__ == "__main__":
 
     # Full explore sequence: Scan -> Retry(FindNBV+PlanPath) -> FollowPath
     explore = py_trees.composites.Sequence("Explore", memory=True)
-    explore.add_children([scan, retry_nbv_and_plan, follow])
+    explore.add_children([scan, 
+                          retry_nbv_and_plan, 
+                          follow
+                          ])
 
     # Optionally repeat whole explore loop
     repeat_explore = py_trees.decorators.Repeat(

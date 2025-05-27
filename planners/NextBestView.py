@@ -340,7 +340,7 @@ def compute_NBV(map_msg: OccupancyGrid,
                 odom_pose: tuple,
                 nb_samples=50,
                 occupancy_radius=0.2,
-                max_sample_radius=50,
+                max_sample_radius=1.5,
                 weights=(0.2, 0.6, 0.2)):   # distance, frontier, contour
 
     """
@@ -417,7 +417,7 @@ def compute_NBV(map_msg: OccupancyGrid,
     visible_marker.color.r = 0.0
     visible_marker.color.g = 1.0
     visible_marker.color.b = 1.0
-    visible_marker.color.a = 0.6
+    visible_marker.color.a = 0.3
 
     # Prendi le celle visibili del best candidate
     best_grid = nbv._pos_to_grid((best_candidate[0], best_candidate[1]))

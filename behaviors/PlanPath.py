@@ -34,7 +34,7 @@ class PlanPath(py_trees.behaviour.Behaviour):
         ####
 
         
-        self.planner=Planner(self.blackboard,robo_radius=0.22)
+        self.planner=Planner(self.blackboard,robo_radius=0.19)
 
         self.waypoints=[]
         
@@ -65,6 +65,7 @@ class PlanPath(py_trees.behaviour.Behaviour):
 
     def initialise(self):
         self.logger.debug("  %s [PlanPath::initialise()]" % self.name)
+        self.planner=Planner(self.blackboard,robo_radius=0.20)
         self.planner.waypoints=self.waypoints
 
     def update(self):
