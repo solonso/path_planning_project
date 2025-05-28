@@ -105,40 +105,61 @@ class OnlinePlanner:
 
     # Solve plan from current position to self.goal. 
     def plan(self):
-        # Invalidate previous plan if available
+        # Invalidate any previous path
         self.path = []
 
-        print("Compute new path")
-        # TODO: plan a path from self.current_pose to self.goal
-        current =self.current_pose[0:2]# self.svc.__position_to_map__(np.array([self.current_pose[0],self.current_pose[1]]))
-        computed_path= compute_path(start_p=current, goal_p=self.goal, state_validity_checker=self.svc, dominion=self.dominion, max_iterations=1000)#(start_p=current, goal_p=self.goal,smooth_path=True,state_validity_checker=self.svc, max_iterations=3000)
+        # Wait until odometry is available
+        wait_attempts = 0
+        while self.current_pose is None and wait_attempts < 50:
+            rospy.logwarn("Planner waiting for odometry...")
+            rospy.sleep(0.1)
+            wait_attempts += 1
+
+        if self.current_pose is None:
+            rospy.logerr("Planner could not get odometry. Skipping this planning attempt.")
+            return []
+
+        # Wait until goal is available
+        wait_attempts = 0
+        while self.goal is None and wait_attempts < 50:
+            rospy.logwarn("Planner waiting for goal...")
+            rospy.sleep(0.1)
+            wait_attempts += 1
+
+        if self.goal is None:
+            rospy.logerr("Planner could not get a goal. Skipping this planning attempt.")
+            return []
+
+        # Wait until map is available
+        wait_attempts = 0
+        while not self.svc.there_is_map and wait_attempts < 50:
+            rospy.logwarn("Planner waiting for occupancy grid map...")
+            rospy.sleep(0.1)
+            wait_attempts += 1
+
+        if not self.svc.there_is_map:
+            rospy.logerr("Planner did not receive a map. Skipping this planning attempt.")
+            return []
+
+        rospy.loginfo("Planner: all required data received. Starting path computation.")
+        current = self.current_pose[0:2]
+        computed_path = compute_path(
+            start_p=current,
+            goal_p=self.goal,
+            state_validity_checker=self.svc,
+            dominion=self.dominion,
+            max_iterations=1000
+        )
+
         if computed_path:
             self.svc.is_unknown_valid = False
-        # self.path = computed_path# [self.svc.__map_to_position__(p) for p in computed_path]
-        self.path = [p[:2] for p in computed_path]  # force 2D points
-
-        # TODO: If planning fails, consider increasing the planning time, retry the planning a few times, etc.
-        # if len(self.path) == 0:
-            # print("Planning failed. Retrying...")
-            # # Retry planning
-            # self.path = compute_path(start_p=current, goal_p=self.goal, state_validity_checker=self.svc, dominion=self.dominion, max_iterations=1000)#(self.current_pose[0:2], self.goal, self.svc.map, self.svc, max_iterations=2000)
-            # if len(self.path) == 0:
-            #     print("Planning failed. Retrying...")
-            #     # Retry planning
-            #     computed_path= compute_path(start_p=current, goal_p=self.goal, state_validity_checker=self.svc, dominion=self.dominion, max_iterations=1000)#compute_path(self.current_pose[0:2], self.goal, self.svc.map, self.svc, max_iterations=3000)
-            #     # self.path = computed_path#[self.svc.__map_to_position__(p) for p in computed_path]
-            #     self.path = [p[:2] for p in computed_path]  # force 2D points
-        if len(self.path) == 0:
-            print("Path not found!")
-            return []
-        else:
-            print("Path found")
-            # Return path to sequenser
+            self.path = [p[:2] for p in computed_path]
+            rospy.loginfo("Planner: path found.")
             return self.path
-            # # Publish plan marker to visualize in rviz
-            # self.publish_path()
-            # # remove initial waypoint in the path (current pose is already reached)
-            # del self.path[0]                    
+        else:
+            rospy.logwarn("Planner: no path found.")
+            return []
+       
         
     def quick_check(self, start, goal, max_iter=150):
         if not self.svc.there_is_map:

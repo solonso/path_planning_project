@@ -8,6 +8,8 @@ from geometry_msgs.msg import PoseStamped
 from planners.NextBestView import compute_NBV
 from scripts.turtlebot_online_path_planning_node import OnlinePlanner
 from geometry_msgs.msg import PoseArray, Pose,Point,Quaternion
+from visualization_msgs.msg import Marker,MarkerArray
+from nav_msgs.msg import Path
 
 class FindNBV(py_trees.behaviour.Behaviour):
     def __init__(self, name, nb_samples=100):
@@ -26,7 +28,8 @@ class FindNBV(py_trees.behaviour.Behaviour):
         self.candidate_data_pub = None
         self.candidates_pub = rospy.Publisher("/nbv_candidates_data", PoseArray, queue_size=10)
         self.pose_pub = rospy.Publisher("/nbv_selected_pose", PoseStamped, queue_size=10)
-
+        self.tree_pub = rospy.Publisher("/turtlebot/rrt_tree", MarkerArray, queue_size=1, latch=True)
+        self.path_pub = rospy.Publisher("/turtlebot/planning_path", Path, queue_size=1, latch=True)
 
     def setup(self):
         # self.bridge_pub = rospy.Publisher("/bridge_activation", Bool, queue_size=1, latch=True)
@@ -64,8 +67,8 @@ class FindNBV(py_trees.behaviour.Behaviour):
             odom_pose=self.current_pose,
             nb_samples=self.nb_samples,          # ← use the stored value
             occupancy_radius=0.2,
-            max_sample_radius=10.0,
-            weights=(0.05, 0.65, 0.3) # w_d, w_f, w_ct weights for distance, field of view, and coverage.
+            max_sample_radius=10,
+            weights=(0.1, 0.55, 0.35) # w_d, w_f, w_ct weights for distance, field of view, and coverage.
         )
 
         pose_array_msg = PoseArray()
@@ -150,6 +153,7 @@ class FindNBV(py_trees.behaviour.Behaviour):
 
         # re‑enable the point‑cloud bridge for the next Explore action
         # self.bridge_pub.publish(Bool(True))
+        self.cleanup()
         rospy.loginfo(f"{self.name}: Terminating.")
 
     # ================ ROS Callbacks =================
@@ -167,3 +171,22 @@ class FindNBV(py_trees.behaviour.Behaviour):
         x = msg.pose.pose.position.x
         y = msg.pose.pose.position.y
         self.current_pose = (x, y, yaw)
+        
+    def cleanup(self): 
+        # Clear RRT tree markers
+        delete_marker_array = MarkerArray()
+        delete_marker = Marker()
+        delete_marker.action = Marker.DELETEALL
+        delete_marker.ns = "rrt_tree"
+        delete_marker.header.frame_id = "odom"
+        delete_marker.header.stamp = rospy.Time.now()
+        delete_marker_array.markers.append(delete_marker)
+        self.tree_pub.publish(delete_marker_array)
+
+        # Clear path
+        empty_path = Path()
+        empty_path.header.frame_id = "odom"
+        empty_path.header.stamp = rospy.Time.now()
+        self.path_pub.publish(empty_path)
+
+        rospy.loginfo("[FollowPlannedPath] Cleared RRT and Path from RViz")
