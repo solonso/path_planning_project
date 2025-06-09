@@ -5,7 +5,7 @@ import rospkg
 import py_trees
 import time
 import py_trees.blackboard as bb
-from behaviors import Explore, FindNBV, PlanPath, FollowPath
+from pp_behaviors import Explore, FindNBV, PlanPath, FollowPath
 from planners import CheckPathService
 
 class RetryUntilSuccess(py_trees.decorators.Decorator):

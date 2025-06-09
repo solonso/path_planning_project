@@ -36,7 +36,7 @@ class FindNBV(py_trees.behaviour.Behaviour):
         self.goal_pub = rospy.Publisher("/next_best_view_goal", PoseStamped, queue_size=1) # TODO
         self.grid_map_sub = rospy.Subscriber("/projected_map", OccupancyGrid, self._cbk_grid_map)
         self.odom_sub = rospy.Subscriber("/turtlebot/kobuki/odom", Odometry, self._cbk_odom)
-         
+        
         # one shared online–RRT instance
         self.planner = OnlinePlanner(
            gridmap_topic='/projected_map',
@@ -97,6 +97,7 @@ class FindNBV(py_trees.behaviour.Behaviour):
             # planner was initialised in setup(); make sure it already has a map
             if not self.planner.svc.there_is_map:
                 rospy.logwarn(f"{self.name}: quick‑check skipped, map not ready.")
+                rospy.logwarn(f"in FindNBV...................")
                 return py_trees.common.Status.RUNNING
             
             rospy.loginfo(f"Checking NBV goal at: ({best_pose.x:.2f}, {best_pose.y:.2f})")

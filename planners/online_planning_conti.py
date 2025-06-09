@@ -422,14 +422,14 @@ class Conti_Planner:
         return np.linalg.norm(np.array(a[:2]) - np.array(b[:2])) <= tol
  
 
-def compute_path(start_p, goal_p, state_validity_checker, dominion, max_iterations=1000):
+def compute_path(start_p, goal_p, goal_proximity, state_validity_checker, dominion, max_iterations=1000):
     if not state_validity_checker.is_valid(start_p):
         return []
 
     planner = Conti_Planner(
         start=start_p,
         goal=goal_p,
-        goal_proximity=0.3,
+        goal_proximity=goal_proximity,
         state_validity_checker=state_validity_checker,
         max_iterations=1000,
         dominion=dominion,

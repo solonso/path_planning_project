@@ -16,7 +16,7 @@ from planners.online_planning_conti import StateValidityChecker, compute_path
 class OnlinePlanner:
 
     # OnlinePlanner Constructor
-    def __init__(self, gridmap_topic, odom_topic, cmd_vel_topic, dominion, robo_radius):
+    def __init__(self, gridmap_topic, odom_topic, cmd_vel_topic, dominion, robo_radius,goal_proximity):
 
         # ATTRIBUTES
         # List of points which define the plan. None if there is no plan
@@ -31,6 +31,7 @@ class OnlinePlanner:
         self.last_map_time = rospy.Time.now()
         # Dominion [min_x_y, max_x_y] in which the path planner will sample configurations                           
         self.dominion = dominion                                        
+        self.goal_proximity = goal_proximity
 
         # CONTROLLER PARAMETERS
         # Proportional linear velocity controller gain
@@ -146,6 +147,7 @@ class OnlinePlanner:
         computed_path = compute_path(
             start_p=current,
             goal_p=self.goal,
+            goal_proximity=self.goal_proximity,
             state_validity_checker=self.svc,
             dominion=self.dominion,
             max_iterations=1000
@@ -167,6 +169,7 @@ class OnlinePlanner:
         try:
             path = compute_path(start_p=start,
                             goal_p=goal,
+                            goal_proximity=self.goal_proximity,
                             state_validity_checker=self.svc,
                             dominion=self.dominion,
                             max_iterations=max_iter)
@@ -267,6 +270,6 @@ class OnlinePlanner:
 # MAIN FUNCTION
 if __name__ == '__main__':
     rospy.init_node('turtlebot_online_path_planning_node')   
-    node = OnlinePlanner('/projected_map', '/turtlebot/odom_ground_truth', '/turtlebot/kobuki/commands/velocity', np.array([-10.0, 10.0, -10.0, 10.0]), 0.2)
+    node = OnlinePlanner('/projected_map', '/turtlebot/odom_ground_truth', '/turtlebot/kobuki/commands/velocity', np.array([-10.0, 10.0, -10.0, 10.0]), goal_proximity=0.3, robo_radius=0.2)
     # Run forever
     rospy.spin()

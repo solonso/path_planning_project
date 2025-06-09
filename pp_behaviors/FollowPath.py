@@ -83,8 +83,8 @@ import py_trees
 import tf
 import numpy as np
 from nav_msgs.msg import Path
-from controllers.PurePursuitController import PurePursuitController
-from controllers.PidController import PidController
+from pp_controllers.PurePursuitController import PurePursuitController
+from pp_controllers.PidController import PidController
 from visualization_msgs.msg import Marker,MarkerArray
 
 
